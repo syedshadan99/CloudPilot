@@ -1,4 +1,6 @@
-# CloudPilot database architecture
+# CloudPilot database handoff and architecture
+
+CP-09 entry points: [schema dictionary](schema-dictionary.md), [seed guide](seed-guide.md), [implementation ERD](erd.md), [migration runbook](migration-runbook.md), and [CP-08 reporting semantics](cp08-reporting.md).
 
 CP-02 establishes PostgreSQL as the system of record for identity, customer
 ownership, catalog and pricing history, AI conversation persistence, offers,

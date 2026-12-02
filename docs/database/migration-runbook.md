@@ -100,7 +100,9 @@ approved procedure. Do not run it against a shared or production database.
 5. Run fresh migration, repeat migration, seed twice, integration tests and
    the backend build before opening the PR.
 
-CP-07 uses `0011_cp07_billing_periods.sql`. It is additive, preserves the
-applied `0001`-`0010` checksums, and adds the durable recurring-period key,
-usage rating timestamp, and deterministic ledger source key. Confirm it with
-`npm run db:status` before running billing integration tests.
+CP-07 uses `0011_cp07_billing_periods.sql`. CP-08 uses
+`0012_cp08_reporting_indexes.sql`. Both are additive and preserve the
+previous migration checksums. CP-07 adds the durable recurring-period key,
+usage rating timestamp, and deterministic ledger source key; CP-08 adds
+reporting indexes only. Confirm the complete `0001`-`0012` history with
+`npm run db:status` before running billing or reporting integration tests.

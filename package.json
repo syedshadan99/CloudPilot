@@ -13,6 +13,11 @@
     "db:status": "node scripts/database.mjs status",
     "db:seed": "node scripts/database.mjs seed",
     "db:reset": "node scripts/database.mjs reset",
+    "docs:generate-openapi": "node scripts/generate-openapi.mjs",
+    "docs:generate-inventory": "node scripts/generate-endpoint-inventory.mjs",
+    "docs:generate-schema": "node scripts/generate-schema-doc.mjs",
+    "docs:check": "node scripts/docs-check.mjs",
+    "test:phase8": "npm run docs:check && node --test apps/api/test/unit/documentation.test.mjs",
     "test:database": "node --test apps/api/test/integration/database.test.mjs apps/api/test/integration/identity-password.test.mjs apps/api/test/integration/catalog-pricing.test.mjs apps/api/test/integration/negotiation-offers.test.mjs apps/api/test/integration/orders-payments.test.mjs apps/api/test/integration/billing.test.mjs",
     "test:unit": "npm run build --workspace @cloudpilot/api && node --test apps/api/test/unit/*.test.mjs",
     "test:e2e": "node --test apps/api/test/e2e/*.test.mjs",
@@ -22,6 +27,7 @@
     "test:phase7": "npm run build --workspace @cloudpilot/api && node --test apps/api/test/unit/provider-reporting.test.mjs apps/api/test/integration/provider-reporting.test.mjs apps/api/test/e2e/provider-reporting.e2e.test.mjs"
   },
   "devDependencies": {
-    "typescript": "~6.0.0"
+    "typescript": "~6.0.0",
+    "yaml": "^2.9.1"
   }
 }
