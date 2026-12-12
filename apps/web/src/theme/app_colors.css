@@ -1,0 +1,63 @@
+/* CloudPilot design tokens — faithful conversion from app_colors.dart. */
+/* 0xAARRGGBB (Flutter) -> #RRGGBBAA (CSS) for alpha colors. */
+:root {
+  --cp-color-primary: #43632E;
+  --cp-color-primary2: #43632E;
+  --cp-color-primary-light: #3D6358;
+  --cp-color-primary-lighter: #4E7B6E;
+  --cp-color-primary-muted: #8AAFA5;
+  --cp-color-primary-soft: #BDD4CF;
+  --cp-color-primary-pale: #DEEAE7;
+  --cp-color-secondary: #8E9B82;
+  --cp-color-secondary-soft: #8E9B8229;
+  --cp-color-secondary-dark: #4A5443;
+  --cp-color-secondary-medium: #6B7A60;
+  --cp-color-secondary-light: #ADB8A2;
+  --cp-color-secondary-pale: #CDD5C6;
+  --cp-color-secondary-pastel: #E8EDE4;
+  --cp-color-tertiary: #D97B66;
+  --cp-color-tertiary-soft: #D97B6624;
+  --cp-color-tertiary-dark: #7A2E1E;
+  --cp-color-tertiary-medium: #B85A42;
+  --cp-color-tertiary-light: #E4A394;
+  --cp-color-tertiary-pale: #F0C8BF;
+  --cp-color-tertiary-pastel: #F8E5E1;
+  --cp-color-neutral: #F7F5F0;
+  --cp-color-neutral-dark: #1A1A1A;
+  --cp-color-neutral-background: #F7F5F0;
+  --cp-color-neutral-border: #DDDAD4;
+  --cp-color-neutral-dark-grey: #3A3A3A;
+  --cp-color-neutral-medium-grey: #6B6B6B;
+  --cp-color-neutral-light-grey: #B0B0B0;
+  --cp-color-neutral-surface: #F0EDE8;
+  --cp-color-button-primary: var(--cp-color-primary);
+  --cp-color-button-secondary: var(--cp-color-secondary);
+  --cp-color-button-inverted: var(--cp-color-neutral-dark);
+  --cp-color-button-outlined-border: var(--cp-color-neutral-dark);
+  --cp-color-button-outlined-foreground: var(--cp-color-neutral-dark);
+  --cp-color-icon-button-default: var(--cp-color-primary);
+  --cp-color-icon-button-edit: var(--cp-color-tertiary);
+  --cp-color-icon-button-delete: #B94040;
+  --cp-color-divider-primary: var(--cp-color-primary);
+  --cp-color-divider-secondary: var(--cp-color-secondary);
+  --cp-color-divider-tertiary: var(--cp-color-tertiary-dark);
+  --cp-color-search-background: #EFECE6;
+  --cp-color-search-border: var(--cp-color-neutral-border);
+  --cp-color-search-hint: var(--cp-color-neutral-light-grey);
+  --cp-color-card-background: #F2EFE9;
+  --cp-color-scaffold-background: var(--cp-color-neutral-background);
+  --cp-color-divider: var(--cp-color-neutral-border);
+  --cp-color-dark-card: #222926;
+  --cp-color-dark-on-surface: #E8E4DE;
+  --cp-color-muted-text: #56635D;
+  --cp-color-border: #E4E0D8;
+  --cp-color-success: #4A7C59;
+  --cp-color-warning: #D97B66;
+  --cp-color-error: #7A2E1E;
+  --cp-color-dark-red: #991B1B;
+  --cp-color-info: #3D6358;
+  --cp-color-hero-gradient-start: #3A5728;
+  --cp-color-hero-gradient-end: #5A7A3E;
+  /* AppGradients.hero — Flutter Alignment.topLeft to bottomRight */
+  --cp-gradient-hero: linear-gradient(to bottom right, var(--cp-color-hero-gradient-start), var(--cp-color-primary), var(--cp-color-hero-gradient-end));
+}
