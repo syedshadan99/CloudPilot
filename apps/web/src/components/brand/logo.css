@@ -1,0 +1,81 @@
+.cp-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--logo-size) * 0.28);
+  color: var(--cp-heading);
+  /* The gap around the AI dot must match whatever the logo sits on. */
+  --logo-ground: var(--cp-page);
+}
+
+.cp-inverse .cp-logo {
+  --logo-ground: var(--cp-green);
+}
+
+.cp-logo__icon {
+  height: var(--logo-size);
+  overflow: visible;
+}
+
+.cp-logo__word {
+  height: calc(var(--logo-size) * 0.58);
+}
+
+.cp-logo__track {
+  stroke: var(--cp-inverse-line);
+}
+
+.cp-logo__gap {
+  fill: var(--logo-ground);
+}
+
+.cp-logo__layer {
+  transition: opacity var(--cp-duration-normal) var(--cp-ease);
+}
+
+.cp-logo__layer--waiting {
+  opacity: 0.4;
+}
+
+.cp-logo__dot,
+.cp-logo__icon {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cp-logo--processing .cp-logo__dot {
+    animation: cp-logo-pulse 1.4s ease-in-out infinite;
+  }
+
+  .cp-logo--processing .cp-logo__satellites {
+    animation: cp-logo-orbit 6s linear infinite;
+  }
+
+  .cp-logo--complete .cp-logo__icon {
+    animation: cp-logo-ready 600ms var(--cp-ease) 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cp-logo__layer {
+    transition: none;
+  }
+}
+
+@keyframes cp-logo-pulse {
+  50% {
+    transform: scale(0.6);
+  }
+}
+
+@keyframes cp-logo-orbit {
+  to {
+    stroke-dashoffset: -100;
+  }
+}
+
+@keyframes cp-logo-ready {
+  40% {
+    transform: scale(1.08);
+  }
+}

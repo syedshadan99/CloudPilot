@@ -1,0 +1,68 @@
+/* CloudPilot global theme — web equivalent of AppTheme.light / AppTheme.dark. */
+/* Import this file ONCE in src/main.tsx; it imports the other two theme files. */
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap");
+@import "./app_colors.css";
+@import "./app_sizes.css";
+
+/* Material 3 ColorScheme roles, translated to browser CSS custom properties. */
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+  --cp-primary: var(--cp-color-primary);
+  --cp-on-primary: var(--cp-color-neutral);
+  --cp-secondary: var(--cp-color-secondary);
+  --cp-on-secondary: var(--cp-color-neutral);
+  --cp-tertiary: var(--cp-color-tertiary);
+  --cp-on-tertiary: var(--cp-color-neutral);
+  --cp-error: var(--cp-color-error);
+  --cp-on-error: var(--cp-color-neutral);
+  --cp-surface: var(--cp-color-card-background);
+  --cp-on-surface: var(--cp-color-neutral-dark);
+  --cp-background: var(--cp-color-neutral-background);
+  --cp-on-background: var(--cp-on-surface);
+  --cp-outline: var(--cp-color-border);
+  --cp-divider: var(--cp-color-divider);
+  --cp-muted-text: var(--cp-color-muted-text);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --cp-primary: var(--cp-color-primary-lighter);
+  --cp-on-primary: var(--cp-color-neutral);
+  --cp-secondary: var(--cp-color-secondary);
+  --cp-on-secondary: var(--cp-color-neutral-dark);
+  --cp-tertiary: var(--cp-color-tertiary);
+  --cp-on-tertiary: var(--cp-color-neutral-dark);
+  --cp-error: var(--cp-color-error);
+  --cp-on-error: var(--cp-color-neutral);
+  --cp-surface: var(--cp-color-dark-card);
+  --cp-on-surface: var(--cp-color-dark-on-surface);
+  /* The Flutter source defines dark surface but no separate dark scaffold color.
+     Use the supplied darkCard as the web background rather than invent a color. */
+  --cp-background: var(--cp-color-dark-card);
+  --cp-on-background: var(--cp-on-surface);
+  --cp-outline: var(--cp-color-border);
+  --cp-divider: var(--cp-color-divider);
+  --cp-muted-text: var(--cp-color-primary-muted);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { font-family: var(--cp-font-family); }
+body {
+  margin: 0;
+  min-width: 320px;
+  background: var(--cp-background);
+  color: var(--cp-on-background);
+  font-family: var(--cp-font-family);
+  font-size: var(--cp-type-body-large-size);
+  font-weight: var(--cp-type-body-large-weight);
+  line-height: var(--cp-type-body-large-line-height);
+  letter-spacing: var(--cp-type-body-large-letter-spacing);
+}
+button, input, textarea, select { font: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: var(--cp-border-width-thick) solid var(--cp-primary); outline-offset: 2px; }
+::selection { background: var(--cp-color-primary-soft); color: var(--cp-color-neutral-dark); }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}

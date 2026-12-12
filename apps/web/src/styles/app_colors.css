@@ -1,0 +1,81 @@
+:root {
+  /* Exact brand colors from the supplied screenshot. */
+  --cp-green: #013e37;
+  --cp-butter: #ffefb3;
+
+  /* Supporting brand shades. */
+  --cp-green-deep: #002c27;
+  --cp-green-hover: #07564c;
+  --cp-green-soft: #e9f2ed;
+  --cp-butter-hover: #ffe58f;
+  --cp-butter-active: #ffdb66;
+  --cp-butter-soft: #fff8dd;
+
+  /* Neutral palette. */
+  --cp-ivory: #faf8ef;
+  --cp-white: #fffef9;
+  --cp-white-soft: #f3f1e7;
+  --cp-ink: #203b35;
+  --cp-muted: #52665e;
+  --cp-line: #d9dfd5;
+  --cp-control-line: #73857b;
+  --cp-disabled-bg: #e5e8df;
+  --cp-disabled-text: #59665e;
+
+  /* Inverse surfaces. */
+  --cp-inverse-text: #fffbee;
+  --cp-inverse-muted: #c5d8ce;
+  --cp-inverse-line: #75958a;
+  --cp-inverse-hover: #14554a;
+
+  /* Functional colors: independent of branding. */
+  --cp-success-bg: #e8f4e9;
+  --cp-success-text: #205c35;
+  --cp-success-line: #35784b;
+
+  --cp-warning-bg: #fff0db;
+  --cp-warning-text: #794100;
+  --cp-warning-line: #a55d0b;
+
+  --cp-danger-bg: #fff0ec;
+  --cp-danger-text: #9b3028;
+  --cp-danger-solid: #a7352c;
+  --cp-danger-hover: #89291f;
+  --cp-danger-active: #702017;
+
+  --cp-info-bg: #eaf2fa;
+  --cp-info-text: #24577a;
+  --cp-info-line: #397199;
+
+  /* Chart colors are paired with labels and line styles. */
+  --cp-chart-cpu: #076957;
+  --cp-chart-memory: #28648b;
+  --cp-chart-storage: #956011;
+  --cp-chart-network: #a04438;
+
+  /* Effects also remain centralized here. */
+  --cp-overlay: rgb(0 30 25 / 62%);
+  --cp-shadow-color: rgb(1 62 55 / 8%);
+  --cp-shadow-strong: rgb(1 62 55 / 16%);
+  --cp-transparent: transparent;
+
+  /* Semantic aliases consumed by components. */
+  --cp-page: var(--cp-ivory);
+  --cp-surface: var(--cp-white);
+  --cp-surface-muted: var(--cp-white-soft);
+  --cp-text: var(--cp-ink);
+  --cp-heading: var(--cp-green);
+  --cp-text-muted: var(--cp-muted);
+  --cp-border: var(--cp-line);
+  --cp-input-border: var(--cp-control-line);
+
+  --cp-action: var(--cp-green);
+  --cp-action-text: var(--cp-butter);
+  --cp-action-hover: var(--cp-green-hover);
+  --cp-action-active: var(--cp-green-deep);
+
+  --cp-highlight: var(--cp-butter-soft);
+  --cp-selected: var(--cp-butter);
+  --cp-link: var(--cp-green);
+  --cp-focus: var(--cp-green);
+}

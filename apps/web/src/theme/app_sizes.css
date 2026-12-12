@@ -1,0 +1,277 @@
+/* CloudPilot dimensions — faithful conversion from app_sizes.dart. */
+/* Flutter logical pixels are mapped to CSS px at the same numerical values. */
+:root {
+  /* AppSpacing */
+  --cp-space-xxs: 2.0px;
+  --cp-space-xs: 4.0px;
+  --cp-space-sm: 8.0px;
+  --cp-space-md: 12.0px;
+  --cp-space-base: 16.0px;
+  --cp-space-lg: 20.0px;
+  --cp-space-xl: 24.0px;
+  --cp-space-xxl: 32.0px;
+  --cp-space-xxxl: 40.0px;
+  --cp-space-huge: 48.0px;
+  --cp-space-massive: 64.0px;
+  /* AppRadius */
+  --cp-radius-base: 12.0px;
+  --cp-radius-none: 0.0px;
+  --cp-radius-xs: 4.0px;
+  --cp-radius-sm: 8.0px;
+  --cp-radius-md: 12.0px;
+  --cp-radius-lg: 16.0px;
+  --cp-radius-xl: 20.0px;
+  --cp-radius-xxl: 24.0px;
+  --cp-radius-full: 999.0px;
+  /* AppIconSize */
+  --cp-icon-xs: 12.0px;
+  --cp-icon-sm: 16.0px;
+  --cp-icon-md: 20.0px;
+  --cp-icon-lg: 24.0px;
+  --cp-icon-xl: 28.0px;
+  --cp-icon-xxl: 32.0px;
+  --cp-icon-button-sm: 36.0px;
+  --cp-icon-button-md: 44.0px;
+  --cp-icon-button-lg: 52.0px;
+  /* AppElevation */
+  --cp-elevation-none: 0.0px;
+  --cp-elevation-xs: 1.0px;
+  --cp-elevation-sm: 2.0px;
+  --cp-elevation-md: 4.0px;
+  --cp-elevation-lg: 8.0px;
+  --cp-elevation-xl: 16.0px;
+  /* AppBorderWidth */
+  --cp-border-width-thin: 1.0px;
+  --cp-border-width-medium: 1.5px;
+  --cp-border-width-thick: 2.0px;
+  --cp-border-width-heavy: 3.0px;
+  /* AppButtonSize */
+  --cp-button-sm-height: 32.0px;
+  --cp-button-md-height: 40.0px;
+  --cp-button-lg-height: 48.0px;
+  --cp-button-sm-padding-h: 12.0px;
+  --cp-button-md-padding-h: 16.0px;
+  --cp-button-lg-padding-h: 24.0px;
+  --cp-button-sm-min-width: 64.0px;
+  --cp-button-md-min-width: 88.0px;
+  --cp-button-lg-min-width: 120.0px;
+  /* AppInputSize */
+  --cp-input-height: 44.0px;
+  --cp-input-horizontal-padding: 16.0px;
+  --cp-input-vertical-padding: 10.0px;
+  --cp-input-prefix-icon-size: 20.0px;
+  --cp-input-border-width: 1.0px;
+  /* AppCardSize */
+  --cp-card-default-padding: 16.0px;
+  --cp-card-large-padding: 24.0px;
+  --cp-card-border-radius: var(--cp-radius-lg);
+  --cp-card-border-width: 1.0px;
+  /* AppDividerSize */
+  --cp-divider-thickness: 1.5px;
+  --cp-divider-thick-line: 2.5px;
+  --cp-divider-indent: 0.0px;
+  --cp-divider-end-indent: 0.0px;
+  --cp-divider-vertical-height: 24.0px;
+  /* AppDuration */
+  --cp-duration-fast: 150ms;
+  --cp-duration-normal: 250ms;
+  --cp-duration-slow: 400ms;
+  --cp-duration-x-slow: 600ms;
+}
+
+/* Original Inter text scale: font size, weight, line-height and letter-spacing. */
+:root {
+  --cp-font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --cp-type-display-large-size: 57.0px;
+  --cp-type-display-large-weight: 400;
+  --cp-type-display-large-line-height: 1.12;
+  --cp-type-display-large-letter-spacing: -0.25px;
+  --cp-type-display-medium-size: 45.0px;
+  --cp-type-display-medium-weight: 400;
+  --cp-type-display-medium-line-height: 1.16;
+  --cp-type-display-medium-letter-spacing: 0px;
+  --cp-type-display-small-size: 36.0px;
+  --cp-type-display-small-weight: 400;
+  --cp-type-display-small-line-height: 1.22;
+  --cp-type-display-small-letter-spacing: 0px;
+  --cp-type-headline-large-size: 32.0px;
+  --cp-type-headline-large-weight: 400;
+  --cp-type-headline-large-line-height: 1.25;
+  --cp-type-headline-large-letter-spacing: 0px;
+  --cp-type-headline-medium-size: 28.0px;
+  --cp-type-headline-medium-weight: 400;
+  --cp-type-headline-medium-line-height: 1.29;
+  --cp-type-headline-medium-letter-spacing: 0px;
+  --cp-type-headline-small-size: 24.0px;
+  --cp-type-headline-small-weight: 400;
+  --cp-type-headline-small-line-height: 1.33;
+  --cp-type-headline-small-letter-spacing: 0px;
+  --cp-type-title-large-size: 22.0px;
+  --cp-type-title-large-weight: 500;
+  --cp-type-title-large-line-height: 1.27;
+  --cp-type-title-large-letter-spacing: 0px;
+  --cp-type-title-medium-size: 16.0px;
+  --cp-type-title-medium-weight: 500;
+  --cp-type-title-medium-line-height: 1.50;
+  --cp-type-title-medium-letter-spacing: 0.15px;
+  --cp-type-title-small-size: 14.0px;
+  --cp-type-title-small-weight: 500;
+  --cp-type-title-small-line-height: 1.43;
+  --cp-type-title-small-letter-spacing: 0.1px;
+  --cp-type-body-large-size: 16.0px;
+  --cp-type-body-large-weight: 400;
+  --cp-type-body-large-line-height: 1.50;
+  --cp-type-body-large-letter-spacing: 0.5px;
+  --cp-type-body-medium-size: 14.0px;
+  --cp-type-body-medium-weight: 400;
+  --cp-type-body-medium-line-height: 1.43;
+  --cp-type-body-medium-letter-spacing: 0.25px;
+  --cp-type-body-small-size: 12.0px;
+  --cp-type-body-small-weight: 400;
+  --cp-type-body-small-line-height: 1.33;
+  --cp-type-body-small-letter-spacing: 0.4px;
+  --cp-type-label-large-size: 14.0px;
+  --cp-type-label-large-weight: 500;
+  --cp-type-label-large-line-height: 1.43;
+  --cp-type-label-large-letter-spacing: 0.1px;
+  --cp-type-label-medium-size: 12.0px;
+  --cp-type-label-medium-weight: 500;
+  --cp-type-label-medium-line-height: 1.33;
+  --cp-type-label-medium-letter-spacing: 0.5px;
+  --cp-type-label-small-size: 11.0px;
+  --cp-type-label-small-weight: 500;
+  --cp-type-label-small-line-height: 1.45;
+  --cp-type-label-small-letter-spacing: 0.5px;
+  --cp-type-button-size: 14.0px;
+  --cp-type-button-weight: 600;
+  --cp-type-button-line-height: 1.43;
+  --cp-type-button-letter-spacing: 0.1px;
+}
+
+.cp-text-display-large {
+  font-family: var(--cp-font-family);
+  font-size: var(--cp-type-display-large-size);
+  font-weight: var(--cp-type-display-large-weight);
+  line-height: var(--cp-type-display-large-line-height);
+  letter-spacing: var(--cp-type-display-large-letter-spacing);
+}
+
+.cp-text-display-medium {
+  font-family: var(--cp-font-family);
+  font-size: var(--cp-type-display-medium-size);
+  font-weight: var(--cp-type-display-medium-weight);
+  line-height: var(--cp-type-display-medium-line-height);
+  letter-spacing: var(--cp-type-display-medium-letter-spacing);
+}
+
+.cp-text-display-small {
+  font-family: var(--cp-font-family);
+  font-size: var(--cp-type-display-small-size);
+  font-weight: var(--cp-type-display-small-weight);
+  line-height: var(--cp-type-display-small-line-height);
+  letter-spacing: var(--cp-type-display-small-letter-spacing);
+}
+
+.cp-text-headline-large {
+  font-family: var(--cp-font-family);
+  font-size: var(--cp-type-headline-large-size);
+  font-weight: var(--cp-type-headline-large-weight);
+  line-height: var(--cp-type-headline-large-line-height);
+  letter-spacing: var(--cp-type-headline-large-letter-spacing);
+}
+
+.cp-text-headline-medium {
+  font-family: var(--cp-font-family);
+  font-size: var(--cp-type-headline-medium-size);
+  font-weight: var(--cp-type-headline-medium-weight);
+  line-height: var(--cp-type-headline-medium-line-height);
+  letter-spacing: var(--cp-type-headline-medium-letter-spacing);
+}
+
+.cp-text-headline-small {
+  font-family: var(--cp-font-family);
+  font-size: var(--cp-type-headline-small-size);
+  font-weight: var(--cp-type-headline-small-weight);
+  line-height: var(--cp-type-headline-small-line-height);
+  letter-spacing: var(--cp-type-headline-small-letter-spacing);
+}
+
+.cp-text-title-large {
+  font-family: var(--cp-font-family);
+  font-size: var(--cp-type-title-large-size);
+  font-weight: var(--cp-type-title-large-weight);
+  line-height: var(--cp-type-title-large-line-height);
+  letter-spacing: var(--cp-type-title-large-letter-spacing);
+}
+
+.cp-text-title-medium {
+  font-family: var(--cp-font-family);
+  font-size: var(--cp-type-title-medium-size);
+  font-weight: var(--cp-type-title-medium-weight);
+  line-height: var(--cp-type-title-medium-line-height);
+  letter-spacing: var(--cp-type-title-medium-letter-spacing);
+}
+
+.cp-text-title-small {
+  font-family: var(--cp-font-family);
+  font-size: var(--cp-type-title-small-size);
+  font-weight: var(--cp-type-title-small-weight);
+  line-height: var(--cp-type-title-small-line-height);
+  letter-spacing: var(--cp-type-title-small-letter-spacing);
+}
+
+.cp-text-body-large {
+  font-family: var(--cp-font-family);
+  font-size: var(--cp-type-body-large-size);
+  font-weight: var(--cp-type-body-large-weight);
+  line-height: var(--cp-type-body-large-line-height);
+  letter-spacing: var(--cp-type-body-large-letter-spacing);
+}
+
+.cp-text-body-medium {
+  font-family: var(--cp-font-family);
+  font-size: var(--cp-type-body-medium-size);
+  font-weight: var(--cp-type-body-medium-weight);
+  line-height: var(--cp-type-body-medium-line-height);
+  letter-spacing: var(--cp-type-body-medium-letter-spacing);
+}
+
+.cp-text-body-small {
+  font-family: var(--cp-font-family);
+  font-size: var(--cp-type-body-small-size);
+  font-weight: var(--cp-type-body-small-weight);
+  line-height: var(--cp-type-body-small-line-height);
+  letter-spacing: var(--cp-type-body-small-letter-spacing);
+}
+
+.cp-text-label-large {
+  font-family: var(--cp-font-family);
+  font-size: var(--cp-type-label-large-size);
+  font-weight: var(--cp-type-label-large-weight);
+  line-height: var(--cp-type-label-large-line-height);
+  letter-spacing: var(--cp-type-label-large-letter-spacing);
+}
+
+.cp-text-label-medium {
+  font-family: var(--cp-font-family);
+  font-size: var(--cp-type-label-medium-size);
+  font-weight: var(--cp-type-label-medium-weight);
+  line-height: var(--cp-type-label-medium-line-height);
+  letter-spacing: var(--cp-type-label-medium-letter-spacing);
+}
+
+.cp-text-label-small {
+  font-family: var(--cp-font-family);
+  font-size: var(--cp-type-label-small-size);
+  font-weight: var(--cp-type-label-small-weight);
+  line-height: var(--cp-type-label-small-line-height);
+  letter-spacing: var(--cp-type-label-small-letter-spacing);
+}
+
+.cp-text-button {
+  font-family: var(--cp-font-family);
+  font-size: var(--cp-type-button-size);
+  font-weight: var(--cp-type-button-weight);
+  line-height: var(--cp-type-button-line-height);
+  letter-spacing: var(--cp-type-button-letter-spacing);
+}
