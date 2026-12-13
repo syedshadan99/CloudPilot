@@ -1,0 +1,4 @@
+import { features } from '../data/content'
+import { MediaFrame } from '../components/MediaFrame'
+import { Icon } from '../components/Icon'
+export function FeatureSection({feature}:{feature:typeof features[number]}){return <section id={`ob-${feature.id}`} className={`ob-section ob-pad ob-reveal ${feature.reverse?'ob-tinted':''}`}><div className={`ob-wrap ob-feature ${feature.reverse?'ob-feature-reverse':''}`}><div className="ob-feature-copy"><span className="ob-eyebrow">{feature.eyebrow}</span><h2>{feature.heading}<br/><span>{feature.accent}</span></h2><p>{feature.description}</p><div className="ob-chips">{feature.chips.map(chip=><div key={chip.label} className="ob-chip"><Icon name={chip.icon} size={40}/><strong>{chip.label}</strong></div>)}</div></div><MediaFrame image={feature.image} alt={feature.alt}/></div></section>}

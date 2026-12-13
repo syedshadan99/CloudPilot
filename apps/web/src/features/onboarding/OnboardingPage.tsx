@@ -1,0 +1,13 @@
+import '@fontsource/inter/latin-600.css'
+import '@fontsource/inter/latin-700.css'
+import { useRef,useState } from 'react'
+import { CloudPilotLogo } from '../../components/brand/CloudPilotLogo'
+import { HeroSection } from './sections/HeroSection'
+import { FeatureSection } from './sections/FeatureSection'
+import { ArchitectureSection } from './sections/ArchitectureSection'
+import { SilkBackground } from './components/SilkBackground'
+import { features } from './data/content'
+import { useScrollReveal } from './hooks/useScrollReveal'
+import './styles/onboarding.css'
+export interface OnboardingPageProps { signInHref?:string; legalLinks?:Partial<Record<'Security'|'Privacy'|'Terms',string>> }
+export function OnboardingPage({signInHref,legalLinks={}}:OnboardingPageProps){const ref=useRef<HTMLDivElement>(null);const [notice,setNotice]=useState('');useScrollReveal(ref);return <div ref={ref} className="cp-onboarding" id="ob-top"><nav className="ob-nav" aria-label="Public navigation"><a href="#ob-top" aria-label="CloudPilot home"><CloudPilotLogo version="full" size={44}/></a>{signInHref?<a className="ob-signin" href={signInHref}>Sign In <span aria-hidden="true">✦</span></a>:<button type="button" className="ob-signin" onClick={()=>setNotice('Sign in and registration will be available in the next development milestone.')}>Sign In <span aria-hidden="true">✦</span></button>}</nav>{notice&&<div className="ob-notice" role="status">{notice}<button type="button" onClick={()=>setNotice('')} aria-label="Dismiss notice">×</button></div>}<main id="main" tabIndex={-1}><HeroSection/><FeatureSection feature={features[0]}/><ArchitectureSection/><FeatureSection feature={features[1]}/><FeatureSection feature={features[2]}/><section className="ob-final ob-pad ob-reveal"><SilkBackground/><div className="ob-final-inner"><h2>Transforming Cloud Commerce<br/><span>Through Intelligence</span></h2><p>Our mission is to make cloud infrastructure more accessible, transparent and intelligent by connecting customers and providers through one unified cloud experience.</p></div></section></main><footer className="ob-footer ob-pad"><div className="ob-wrap ob-footer-inner"><div><CloudPilotLogo version="full" size={58}/><p>© {new Date().getFullYear()} CloudPilot. Negotiate. Provision. Scale.</p></div><div className="ob-legal">{(['Security','Privacy','Terms'] as const).map(label=>legalLinks[label]?<a key={label} href={legalLinks[label]}>{label}</a>:<button key={label} type="button" onClick={()=>setNotice(`${label} information will be published before public release.`)}>{label}</button>)}</div></div></footer></div>}

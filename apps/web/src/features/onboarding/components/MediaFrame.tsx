@@ -1,0 +1,2 @@
+import { CloudPilotLogo } from '../../../components/brand/CloudPilotLogo'
+export function MediaFrame({image,alt,hero=false,brand=true}:{image:string;alt:string;hero?:boolean;brand?:boolean}) {return <div className="ob-media"><img src={`${import.meta.env.BASE_URL}assets/onboarding/images/${image}.webp`} alt={alt} width={836} height={470} loading={hero?'eager':'lazy'} decoding="async" fetchPriority={hero?'high':'auto'}/>{brand&&<span className="ob-media-brand"><CloudPilotLogo size={23} title=""/></span>}</div>}
