@@ -39,17 +39,10 @@ export class IdentityService {
     this.limiter.consume(`register:ip:${request.ip}`, 10, 60 * 60 * 1000);
     const email = this.normalizeEmail(dto.email);
     const passwordHash = await this.passwords.hash(dto.password);
-    const verification = generateToken();
-    const expiresAt = this.expiresFromNow(this.config.verificationTokenTtlSeconds);
 
     let result;
     try {
-      result = await this.repo.createRegistration(
-        { ...dto, email },
-        passwordHash,
-        verification.hash,
-        expiresAt,
-      );
+      result = await this.repo.createRegistration({ ...dto, email }, passwordHash);
     } catch (error) {
       if (this.isUniqueViolation(error)) {
         throw new ConflictException("An account with this email already exists");
@@ -57,17 +50,10 @@ export class IdentityService {
       throw error;
     }
 
-    await this.deliver({
-      kind: "verification",
-      recipient: email,
-      token: verification.raw,
-      expiresAt,
-    });
-
     return {
       user: this.publicUser(result.user),
-      verificationRequired: true,
-      message: "Registration successful. Check your email to verify your account.",
+      verificationRequired: false,
+      message: "Account created successfully. You can now sign in.",
     };
   }
 

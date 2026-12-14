@@ -98,6 +98,12 @@ function schemas() {
       statusCode: { type: "integer" }, error: { type: "string" }, message: { oneOf: [{ type: "string" }, { type: "array", items: { type: "string" } }] },
       details: {}, path: { type: "string" }, timestamp: dateTime,
     }, ["statusCode", "error", "message", "path", "timestamp"]),
+    PublicUser: requestSchema({
+      id: uuid, fullName: { type: "string" }, email: { type: "string", format: "email" }, role: { type: "string", enum: ["customer", "provider_admin", "provider_staff"] }, status: { type: "string", enum: ["pending_verification", "active", "suspended", "deactivated"] }, emailVerifiedAt: { oneOf: [dateTime, { type: "null" }] }, termsAcceptedAt: dateTime, createdAt: dateTime,
+    }, ["id", "fullName", "email", "role", "status", "emailVerifiedAt", "termsAcceptedAt", "createdAt"]),
+    RegisterResponse: requestSchema({ user: { $ref: "#/components/schemas/PublicUser" }, verificationRequired: { type: "boolean", const: false }, message: { type: "string" } }, ["user", "verificationRequired", "message"]),
+    LoginResponse: requestSchema({ user: { $ref: "#/components/schemas/PublicUser" }, session: requestSchema({ expiresAt: dateTime }, ["expiresAt"]) }, ["user", "session"]),
+    AccountResponse: requestSchema({ id: uuid, fullName: { type: "string" }, email: { type: "string", format: "email" }, role: { type: "string", enum: ["customer", "provider_admin", "provider_staff"] }, status: { type: "string", enum: ["pending_verification", "active", "suspended", "deactivated"] }, emailVerifiedAt: { oneOf: [dateTime, { type: "null" }] }, termsAcceptedAt: dateTime, createdAt: dateTime, profile: { oneOf: [object, { type: "null" }] } }, ["id", "fullName", "email", "role", "status", "emailVerifiedAt", "termsAcceptedAt", "createdAt", "profile"]),
     PageMeta: requestSchema({ page: { type: "integer", minimum: 1 }, pageSize: { type: "integer", minimum: 1, maximum: 100 }, total: { type: "integer", minimum: 0 } }, ["page", "pageSize", "total"]),
     RegisterRequest: requestSchema({ fullName: { type: "string", minLength: 1, maxLength: 200 }, email: { type: "string", format: "email", maxLength: 320 }, password: { type: "string", minLength: 12, maxLength: 128, format: "password" }, companyName: { type: "string", maxLength: 200 }, workloadType: { type: "string" }, preferredCurrency: { type: "string", enum: ["USD", "EUR", "GBP", "PKR"] }, termsAccepted: { type: "boolean", const: true } }, ["fullName", "email", "password", "workloadType", "preferredCurrency", "termsAccepted"]),
     LoginRequest: requestSchema({ email: { type: "string", format: "email", maxLength: 320 }, password: { type: "string", minLength: 1, maxLength: 128, format: "password" } }, ["email", "password"]),
@@ -198,6 +204,14 @@ function bodySchema(route) {
   return undefined;
 }
 
+function responseSchema(route) {
+  const path = openApiPath(route);
+  if (path === "/api/v1/auth/register") return "RegisterResponse";
+  if (path === "/api/v1/auth/login") return "LoginResponse";
+  if (path === "/api/v1/auth/me") return "AccountResponse";
+  return "JsonObject";
+}
+
 function operation(route) {
   const path = openApiPath(route);
   const id = `${route.controller}_${route.methodName}`.replace(/[^A-Za-z0-9_]/g, "_");
@@ -211,7 +225,7 @@ function operation(route) {
     ...(publicRoute ? {} : { security: [{ cookieSession: [] }] }),
     parameters: queryParameters(route),
     responses: {
-      [route.versionNeutral && path === "/health/db" ? "200" : route.method === "post" && !["/api/v1/auth/login", "/api/v1/auth/logout", "/api/v1/auth/logout-all", "/api/v1/auth/verify-email", "/api/v1/auth/resend-verification", "/api/v1/auth/forgot-password", "/api/v1/auth/reset-password"].includes(path) ? "201" : "200"]: { description: "Successful response", content: { "application/json": { schema: { $ref: "#/components/schemas/JsonObject" } } } },
+      [route.versionNeutral && path === "/health/db" ? "200" : route.method === "post" && !["/api/v1/auth/login", "/api/v1/auth/logout", "/api/v1/auth/logout-all", "/api/v1/auth/verify-email", "/api/v1/auth/resend-verification", "/api/v1/auth/forgot-password", "/api/v1/auth/reset-password"].includes(path) ? "201" : "200"]: { description: "Successful response", content: { "application/json": { schema: { $ref: `#/components/schemas/${responseSchema(route)}` } } } },
       ...(publicRoute ? {} : { "401": { $ref: "#/components/responses/Unauthorized" }, "403": { $ref: "#/components/responses/Forbidden" } }),
       "400": { $ref: "#/components/responses/BadRequest" },
       ...(path.includes("/{id}") || path.includes("/{orderId}") || path.includes("/{entityId}") ? { "404": { $ref: "#/components/responses/NotFound" } } : {}),

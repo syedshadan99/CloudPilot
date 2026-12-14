@@ -41,7 +41,6 @@ export interface SessionRow {
 
 export interface RegistrationResult {
   user: UserRow;
-  verificationTokenExpiresAt: Date;
 }
 
 export interface ProgressInput {
@@ -82,13 +81,11 @@ export class IdentityRepository {
   async createRegistration(
     dto: RegisterDto,
     passwordHash: string,
-    verificationTokenHash: string,
-    verificationTokenExpiresAt: Date,
   ): Promise<RegistrationResult> {
     return this.db.transaction(async (client) => {
       const userResult = await client.query<UserRow>(
         `INSERT INTO users (full_name, email, normalized_email, password_hash, role, status, terms_accepted_at)
-         VALUES ($1, $2, $2, $3, 'customer', 'pending_verification', NOW())
+         VALUES ($1, $2, $2, $3, 'customer', 'active', NOW())
          RETURNING id, full_name, email, normalized_email, password_hash, role, status,
                    email_verified_at, terms_accepted_at, last_login_at, created_at, updated_at`,
         [dto.fullName, dto.email, passwordHash],
@@ -106,12 +103,7 @@ export class IdentityRepository {
          VALUES ($1, $2::jsonb)`,
         [user.id, JSON.stringify({ workload: dto.workloadType, preferred_currency: dto.preferredCurrency })],
       );
-      await client.query(
-        `INSERT INTO email_verification_tokens (user_id, token_hash, expires_at)
-         VALUES ($1, $2, $3)`,
-        [user.id, verificationTokenHash, verificationTokenExpiresAt],
-      );
-      return { user, verificationTokenExpiresAt };
+      return { user };
     });
   }
 

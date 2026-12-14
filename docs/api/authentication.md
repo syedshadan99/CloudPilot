@@ -21,12 +21,12 @@ CSRF token. CORS credentials are allowed only for `CORS_ORIGIN`.
 
 | Method and route | Auth | Behavior |
 | --- | --- | --- |
-| `POST /auth/register` | Public | Creates a customer in `pending_verification`, profile and onboarding row, then queues a verification message. |
+| `POST /auth/register` | Public | Creates an active customer with a profile and onboarding row. Email ownership is not asserted by this development registration policy. |
 | `POST /auth/login` | Public | Verifies bcrypt password and active account, persists a session, and sets cookies. |
 | `GET /auth/me` | Session | Returns the current sanitized account and customer profile. |
 | `POST /auth/logout` | Public/idempotent | Revokes the supplied session when present and clears cookies. |
 | `POST /auth/logout-all` | Session | Revokes every session for the current account. |
-| `POST /auth/verify-email` | Token | Atomically consumes a verification token and activates a pending account. |
+| `POST /auth/verify-email` | Token | Legacy compatibility endpoint. It atomically consumes a valid token and can activate a pending account; new registration does not create a token or require this step. |
 | `POST /auth/resend-verification` | Public/throttled | Generic response; only pending accounts receive a new token. |
 | `POST /auth/forgot-password` | Public/throttled | Generic response; eligible accounts receive a reset token. |
 | `POST /auth/reset-password` | Token | Atomically consumes a reset token, updates bcrypt password, and revokes all sessions. |
@@ -45,9 +45,16 @@ CSRF token. CORS credentials are allowed only for `CORS_ORIGIN`.
 }
 ```
 
-The server always assigns `customer`, `pending_verification`, and the current
-terms timestamp. Role, status, verified state, IDs, and organization
-membership are not accepted fields. Unknown fields are rejected.
+The server always assigns `customer`, `active`, and the current terms
+timestamp. New accounts intentionally retain `emailVerifiedAt: null` because
+registration does not prove email ownership. Role, status, verified state, IDs,
+and organization membership are not accepted fields. Unknown fields are
+rejected.
+
+The response includes `verificationRequired: false` for compatibility with
+clients that still understand the former verification workflow. It does not
+contain a verification token or session token. The customer must sign in
+separately with the registered password.
 
 ### Login response
 

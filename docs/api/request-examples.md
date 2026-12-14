@@ -43,7 +43,11 @@ $loginResponse.Content | ConvertFrom-Json
 Invoke-RestMethod "$Base/api/v1/auth/me" -WebSession $Session
 ```
 
-Registration, login, email verification and password recovery are public routes. Login creates the cookie session; the server does not return a bearer JWT.
+Registration, login, legacy email verification and password recovery are public
+routes. New registration creates an active customer and returns
+`verificationRequired: false`; it does not send email or redirect to a
+verification screen. Login creates the cookie session; the server does not
+return a bearer JWT.
 
 ## Catalog, quote and negotiation
 
