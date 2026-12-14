@@ -1,0 +1,6 @@
+import {describe,it,expect} from 'vitest'
+import {validEmail,validPassword,validToken,registrationError} from '../validation'
+import {dashboardFor} from '../types'
+import type {RegistrationInput} from '../types'
+const input:RegistrationInput={fullName:'Test User',email:'test@example.com',password:'test-password-123',workloadType:'web hosting',preferredCurrency:'USD',termsAccepted:true}
+describe('Identity DTO validation',()=>{it('accepts valid values',()=>expect(registrationError(input,input.password)).toBe(''));it('requires terms',()=>expect(registrationError({...input,termsAccepted:false},input.password)).not.toBe(''));it('rejects mismatched passwords',()=>expect(registrationError(input,'different')).not.toBe(''));it('validates lengths',()=>{expect(validPassword('12345678901')).toBe(false);expect(validPassword('a'.repeat(128))).toBe(true);expect(validPassword('a'.repeat(129))).toBe(false)});it('validates email and credential shape',()=>{expect(validEmail('test@example.com')).toBe(true);expect(validEmail('bad')).toBe(false);expect(validToken('a'.repeat(43))).toBe(true);expect(validToken('a'.repeat(42))).toBe(false)});it('routes roles',()=>{expect(dashboardFor('customer')).toBe('/dashboard');expect(dashboardFor('provider_admin')).toBe('/provider/dashboard');expect(dashboardFor('provider_staff')).toBe('/provider/dashboard')})})

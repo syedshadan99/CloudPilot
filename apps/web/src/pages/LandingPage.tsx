@@ -1,2 +1,2 @@
-import { OnboardingPage } from '../features/onboarding/OnboardingPage'
-export function LandingPage() { return <OnboardingPage /> }
+import {OnboardingPage} from '../features/onboarding/OnboardingPage'
+export function LandingPage(){return <OnboardingPage signInHref="/sign-in"/>}

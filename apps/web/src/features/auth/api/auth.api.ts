@@ -1,0 +1,14 @@
+import type { Account, LoginInput, RegistrationInput } from '../types'
+export class ApiError extends Error { constructor(public status:number, message:string){super(message);this.name='ApiError'} }
+export function csrfCookie():string|undefined { const raw=document.cookie.split(';').map(x=>x.trim()).find(x=>x.startsWith('cloudpilot_csrf='))?.slice('cloudpilot_csrf='.length); if(!raw)return; try{return decodeURIComponent(raw)}catch{return undefined} }
+export async function request<T>(path:string, body?:unknown):Promise<T>{
+ const headers:Record<string,string>={Accept:'application/json'}
+ if(body!==undefined){headers['Content-Type']='application/json';const csrf=csrfCookie();if(csrf)headers['X-CSRF-Token']=csrf}
+ let response:Response
+ try { response=await fetch('/api/v1/auth/'+path,{method:body===undefined?'GET':'POST',headers,credentials:'include',cache:'no-store',...(body===undefined?{}:{body:JSON.stringify(body)})}) } catch {throw new ApiError(0,'Cannot connect to CloudPilot. Check your connection and try again.')}
+ let data:unknown;try{data=await response.json()}catch{throw new ApiError(response.status,'The authentication service returned an unexpected response.')}
+ if(!response.ok){const message=typeof data==='object'&&data!==null&&'message' in data&&typeof data.message==='string'?data.message:'';throw new ApiError(response.status,message)}
+ return data as T
+}
+export const authApi={login:(body:LoginInput)=>request<{user:Account;session:{expiresAt:string}}>('login',body),register:(body:RegistrationInput)=>request<{user:Account;verificationRequired:boolean;message:string}>('register',body),me:()=>request<Account>('me'),logout:()=>request<{loggedOut:boolean}>('logout',{}),verify:(token:string)=>request<{verified:boolean}>('verify-email',{token}),resend:(email:string)=>request<{message:string}>('resend-verification',{email}),forgot:(email:string)=>request<{message:string}>('forgot-password',{email}),reset:(token:string,password:string)=>request<{message:string}>('reset-password',{token,password})}
+export function errorText(e:unknown):string { if(!(e instanceof ApiError))return 'Something went wrong. Please try again.'; if(e.status===0)return e.message;if(e.status===429)return 'Too many attempts. Please try again later.';if(e.status>=500)return 'The service is temporarily unavailable. Please try again later.';if(e.status===401)return 'Invalid email or password, or your session has expired.';if(e.status===403)return e.message==='Email verification is required'?'Verify your email before signing in.':'Access is unavailable. Please try again or contact support.';if(e.status===409)return 'This request conflicts with an existing account or an expired credential. Please check and try again.';if(e.status===400)return 'Check the information you entered and try again.';return 'Unable to complete this request. Please try again.' }

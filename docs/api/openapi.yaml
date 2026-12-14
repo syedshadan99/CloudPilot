@@ -233,7 +233,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/JsonObject"
+                $ref: "#/components/schemas/LoginResponse"
         "400":
           $ref: "#/components/responses/BadRequest"
       requestBody:
@@ -302,7 +302,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/JsonObject"
+                $ref: "#/components/schemas/AccountResponse"
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
@@ -323,7 +323,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/JsonObject"
+                $ref: "#/components/schemas/RegisterResponse"
         "400":
           $ref: "#/components/responses/BadRequest"
       requestBody:
@@ -8821,6 +8821,135 @@ components:
         - message
         - path
         - timestamp
+    PublicUser:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        fullName:
+          type: string
+        email:
+          type: string
+          format: email
+        role:
+          type: string
+          enum:
+            - customer
+            - provider_admin
+            - provider_staff
+        status:
+          type: string
+          enum:
+            - pending_verification
+            - active
+            - suspended
+            - deactivated
+        emailVerifiedAt:
+          oneOf:
+            - type: string
+              format: date-time
+            - type: "null"
+        termsAcceptedAt:
+          type: string
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - fullName
+        - email
+        - role
+        - status
+        - emailVerifiedAt
+        - termsAcceptedAt
+        - createdAt
+    RegisterResponse:
+      type: object
+      additionalProperties: false
+      properties:
+        user:
+          $ref: "#/components/schemas/PublicUser"
+        verificationRequired:
+          type: boolean
+          const: false
+        message:
+          type: string
+      required:
+        - user
+        - verificationRequired
+        - message
+    LoginResponse:
+      type: object
+      additionalProperties: false
+      properties:
+        user:
+          $ref: "#/components/schemas/PublicUser"
+        session:
+          type: object
+          additionalProperties: false
+          properties:
+            expiresAt:
+              type: string
+              format: date-time
+          required:
+            - expiresAt
+      required:
+        - user
+        - session
+    AccountResponse:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        fullName:
+          type: string
+        email:
+          type: string
+          format: email
+        role:
+          type: string
+          enum:
+            - customer
+            - provider_admin
+            - provider_staff
+        status:
+          type: string
+          enum:
+            - pending_verification
+            - active
+            - suspended
+            - deactivated
+        emailVerifiedAt:
+          oneOf:
+            - type: string
+              format: date-time
+            - type: "null"
+        termsAcceptedAt:
+          type: string
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        profile:
+          oneOf:
+            - type: object
+              additionalProperties: true
+            - type: "null"
+      required:
+        - id
+        - fullName
+        - email
+        - role
+        - status
+        - emailVerifiedAt
+        - termsAcceptedAt
+        - createdAt
+        - profile
     PageMeta:
       type: object
       additionalProperties: false

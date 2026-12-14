@@ -1,0 +1,8 @@
+import {useState} from 'react'
+import type { InputHTMLAttributes,ReactNode } from 'react'
+import { Link } from 'react-router-dom'
+export function Field({label,id,...props}:InputHTMLAttributes<HTMLInputElement>&{label:string;id:string}){return <div className="cp-auth-field"><label htmlFor={id}>{label}</label><input id={id} {...props}/></div>}
+export function PasswordField({label,id,forgot=false,...props}:InputHTMLAttributes<HTMLInputElement>&{label:string;id:string;forgot?:boolean}){const [shown,setShown]=useState(false);return <div className="cp-auth-field"><div className="cp-auth-label-row"><label htmlFor={id}>{label}</label>{forgot&&<Link to="/forgot-password">Forgot?</Link>}</div><div className="cp-auth-password"><input id={id} {...props} type={shown?'text':'password'}/><button type="button" aria-label={shown?'Hide password':'Show password'} aria-pressed={shown} onClick={()=>setShown(!shown)}><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M2 12Q12 -2 22 12Q12 26 2 12Z"/><circle cx="12" cy="12" r="3"/>{shown&&<path d="M3 3L21 21"/>}</svg></button></div></div>}
+export function Heading({title,children}:{title:string;children:ReactNode}){return <header className="cp-auth-heading"><h1>{title}</h1><p>{children}</p></header>}
+export function Submit({busy,children}:{busy:boolean;children:ReactNode}){return <button className="cp-auth-primary" type="submit" disabled={busy}>{busy&&<span className="cp-auth-spinner" aria-hidden="true"/>}{children}</button>}
+export function ErrorMessage({message}:{message:string}){return message?<p className="cp-auth-error" role="alert">{message}</p>:null}
