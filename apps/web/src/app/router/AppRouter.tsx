@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route, Navigate, Link, useLocation } from 'react-router-dom';
 import type { ReactNode } from 'react';
 import { SplashGate } from '../../features/splash/SplashGate';
+import { LegalPage } from '../../features/legal/LegalPage';
 import { LandingPage } from '../../pages/LandingPage';
 import { AuthProvider, useAuth } from '../../features/auth/context/AuthProvider';
 import { SignInPage } from '../../features/auth/pages/SignInPage';
@@ -28,7 +29,7 @@ function Status({ children }: { children: ReactNode }) { return <AuthLayout><h1>
 function PublicOnly({ children }: { children: ReactNode }) { const { status, account } = useAuth(); if (status === 'loading') return <Status>Checking your session...</Status>; if (status === 'authenticated' && account) return <Navigate to={dashboardFor(account.role)} replace />; return <>{children}</>; }
 function CustomerProtected({ children }: { children: ReactNode }) { const { status, account, refresh } = useAuth(); const location = useLocation(); if (status === 'loading') return <Status>Checking your session...</Status>; if (status === 'unavailable') return <AuthLayout><h1>Cannot verify your session</h1><button className="cp-auth-primary" onClick={() => void refresh()}>Retry</button></AuthLayout>; if (!account || status !== 'authenticated') return <Navigate to="/sign-in" state={{ from: location.pathname }} replace />; if (account.role !== 'customer') return <Navigate to="/provider" replace />; return <>{children}</>; }
 function ProviderProtected({ children }: { children: ReactNode }) { const { status, account, refresh } = useAuth(); const location = useLocation(); if (status === 'loading') return <Status>Checking your session...</Status>; if (status === 'unavailable') return <AuthLayout><h1>Cannot verify your session</h1><button className="cp-auth-primary" onClick={() => void refresh()}>Retry</button></AuthLayout>; if (!account || status !== 'authenticated') return <Navigate to="/sign-in" state={{ from: location.pathname }} replace />; if (!['provider_admin', 'provider_staff'].includes(account.role)) return <Navigate to="/app" replace />; return <ProviderLayout>{children}</ProviderLayout>; }
-function Legal() { return <AuthLayout><h1>Legal information</h1><p>CloudPilot's final Terms of Service and Privacy Policy have not been supplied. This is a development placeholder, not a legal agreement.</p><Link to="/sign-up">Return to registration</Link></AuthLayout>; }
+
 
 export function AppRouter() { return <BrowserRouter><AuthProvider><Routes>
   <Route path="/" element={<SplashGate><LandingPage /></SplashGate>} />
@@ -94,7 +95,9 @@ export function AppRouter() { return <BrowserRouter><AuthProvider><Routes>
   <Route path="/app/security" element={<CustomerProtected><SecurityPage /></CustomerProtected>} />
   <Route path="/app/security/deactivate" element={<CustomerProtected><DeactivatePage /></CustomerProtected>} />
   <Route path="/app/activity" element={<CustomerProtected><ActivityPage /></CustomerProtected>} />
-  <Route path="/legal" element={<Legal />} />
+  <Route path="/legal" element={<LegalPage />} />
+  <Route path="/terms" element={<LegalPage />} />
+  <Route path="/privacy" element={<LegalPage />} />
   <Route path="*" element={<AuthLayout><h1>Page not found</h1><Link to="/">Return home</Link></AuthLayout>} />
 </Routes></AuthProvider></BrowserRouter>; }
 function VmUsageRoute() { return <VmsPage />; }
