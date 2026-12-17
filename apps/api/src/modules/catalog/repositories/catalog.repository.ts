@@ -122,6 +122,14 @@ export class CatalogRepository {
     return result.rows[0];
   }
 
+  async listCustomerTemplateIds(): Promise<string[]> {
+    const result = await this.db.query<{ id: string }>(
+      `SELECT t.id FROM vm_templates t JOIN organizations o ON o.id = t.organization_id
+       WHERE o.status = 'active' AND t.active = true AND t.availability <> 'retired' ORDER BY t.id ASC`,
+    );
+    return result.rows.map((row) => row.id);
+  }
+
   async listProviderTemplates(organizationId: string, page: number, pageSize: number): Promise<{ rows: TemplateRow[]; total: number }> {
     const count = await this.db.query<{ count: string }>("SELECT count(*)::text AS count FROM vm_templates WHERE organization_id = $1", [organizationId]);
     const result = await this.db.query<TemplateRow>(

@@ -35,6 +35,10 @@ export interface AppConfig {
   verificationTokenTtlSeconds: number;
   passwordResetTokenTtlSeconds: number;
   emailDeliveryMode: "capture" | "disabled";
+  redis: { enabled: boolean; url: string; timeoutMs: number };
+  catalogCache: { enabled: boolean; ttlSeconds: number };
+  bloom: { enabled: boolean; mode: "shadow" };
+  trustProxyHops: number;
 }
 
 export const APP_CONFIG = Symbol("APP_CONFIG");
@@ -65,6 +69,10 @@ export const appConfigProvider: Provider = {
     verificationTokenTtlSeconds: configService.get("VERIFICATION_TOKEN_TTL_SECONDS"),
     passwordResetTokenTtlSeconds: configService.get("PASSWORD_RESET_TOKEN_TTL_SECONDS"),
     emailDeliveryMode: configService.get("EMAIL_DELIVERY_MODE"),
+    redis: { enabled: configService.get("CP_REDIS_ENABLED") === "true", url: configService.get("CP_REDIS_URL"), timeoutMs: configService.get("CP_REDIS_TIMEOUT_MS") },
+    catalogCache: { enabled: configService.get("CP_CACHE_ENABLED") === "true", ttlSeconds: configService.get("CP_CATALOG_CACHE_TTL_SECONDS") },
+    bloom: { enabled: configService.get("CP_BLOOM_ENABLED") === "true", mode: configService.get("CP_BLOOM_MODE") },
+    trustProxyHops: configService.get("TRUST_PROXY_HOPS"),
   }),
   inject: [ConfigService],
 };

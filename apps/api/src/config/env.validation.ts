@@ -89,6 +89,36 @@ export class EnvironmentVariables {
 
   @IsIn(["capture", "disabled"])
   EMAIL_DELIVERY_MODE: "capture" | "disabled" = "capture";
+
+  @IsIn(["true", "false"])
+  CP_REDIS_ENABLED: string = "false";
+
+  @IsIn(["true", "false"])
+  CP_CACHE_ENABLED: string = "false";
+
+  @IsIn(["true", "false"])
+  CP_BLOOM_ENABLED: string = "false";
+
+  @IsIn(["shadow"])
+  CP_BLOOM_MODE: "shadow" = "shadow";
+
+  @IsString()
+  CP_REDIS_URL: string = "redis://127.0.0.1:6379";
+
+  @IsInt()
+  @Min(50)
+  @Max(5000)
+  CP_REDIS_TIMEOUT_MS: number = 250;
+
+  @IsInt()
+  @Min(1)
+  @Max(3600)
+  CP_CATALOG_CACHE_TTL_SECONDS: number = 45;
+
+  @IsInt()
+  @Min(0)
+  @Max(1)
+  TRUST_PROXY_HOPS: number = 0;
 }
 
 export function validate(
@@ -127,6 +157,17 @@ export function validate(
   }
   if (validated.SESSION_COOKIE_NAME.startsWith("__Host-") && validated.SESSION_COOKIE_SECURE !== "true") {
     throw new Error("__Host- session cookies require Secure=true");
+  }
+  if ((validated.CP_CACHE_ENABLED === "true" || validated.CP_BLOOM_ENABLED === "true") && validated.CP_REDIS_ENABLED !== "true") {
+    throw new Error("CP_REDIS_ENABLED=true is required when cache or Bloom is enabled");
+  }
+  if (validated.CP_REDIS_ENABLED === "true") {
+    try {
+      const redisUrl = new URL(validated.CP_REDIS_URL);
+      if (redisUrl.protocol !== "redis:" && redisUrl.protocol !== "rediss:") throw new Error("unsupported protocol");
+    } catch {
+      throw new Error("CP_REDIS_URL must be a redis:// or rediss:// URL when Redis is enabled");
+    }
   }
 
   return validated;

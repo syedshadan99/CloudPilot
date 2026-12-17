@@ -22,10 +22,12 @@ import { BillingModule } from "./modules/billing/billing.module.js";
 import { PaymentsModule } from "./modules/payments/payments.module.js";
 import { ProviderModule } from "./modules/provider/provider.module.js";
 import { AnalyticsModule } from "./modules/analytics/analytics.module.js";
+import { RedisModule } from "./common/redis/redis.module.js";
 
 @Module({
   imports: [
     AppConfigModule,
+    RedisModule,
     DatabaseModule,
     CommonAuditModule,
     IdentityModule,
