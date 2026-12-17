@@ -376,6 +376,10 @@ No hard calendar dates are assumed, because team size, pace, deadline and select
 - Refined resource availability simulation and AI workload recommendations.
 - Real-time status via SSE/WebSocket if polling is inadequate.
 - Real/cloud adapter exploration **outside the first-release scope**.
+- Optional local infrastructure pilot: NGINX round-robin replicas, Redis-backed
+  customer-catalog cache-aside, and RedisBloom catalog-ID shadow measurements.
+  These remain disabled by default, PostgreSQL-authoritative, and independently
+  reversible; see ADR 0010 and the optional scale/cache/Bloom runbook.
 
 ## 7. Cross-module backend boundaries
 

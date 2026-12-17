@@ -15,6 +15,11 @@ async function bootstrap(): Promise<void> {
   const port = configService.get("API_PORT");
   const host = configService.get("API_HOST");
   const corsOrigin = configService.get("CORS_ORIGIN");
+  const trustProxyHops = configService.get("TRUST_PROXY_HOPS");
+
+  // The default is no proxy trust. The scale overlay removes direct API port
+  // publication before setting this to one trusted Docker proxy hop.
+  app.getHttpAdapter().getInstance().set("trust proxy", trustProxyHops);
 
   // ── API versioning ─────────────────────────────────────────────
   // All future domain routes use URI versioning under /api/v1/*.
@@ -30,7 +35,7 @@ async function bootstrap(): Promise<void> {
     origin: corsOrigin,
     credentials: true,
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allowedHeaders: ["Content-Type", "Authorization", "Accept", "X-CSRF-Token"],
+    allowedHeaders: ["Content-Type", "Authorization", "Accept", "X-CSRF-Token", "Idempotency-Key"],
   });
 
   // ── Global pipes ───────────────────────────────────────────────

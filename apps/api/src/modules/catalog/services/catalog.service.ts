@@ -4,6 +4,8 @@ import { AuthorizationService } from "../../identity/services/authorization.serv
 import { CapacityService } from "./capacity.service.js";
 import { CatalogRepository, type TemplateRow } from "../repositories/catalog.repository.js";
 import type { CatalogQueryDto, CreateVmTemplateDto, UpdateVmTemplateDto } from "../dto/catalog.dto.js";
+import { CatalogCacheService } from "../../../common/redis/catalog-cache.service.js";
+import { CatalogBloomService } from "../../../common/redis/catalog-bloom.service.js";
 
 @Injectable()
 export class CatalogService {
@@ -11,17 +13,31 @@ export class CatalogService {
     private readonly repo: CatalogRepository,
     private readonly authorization: AuthorizationService,
     private readonly capacity: CapacityService,
+    private readonly cache: CatalogCacheService,
+    private readonly bloom: CatalogBloomService,
   ) {}
 
   async listCustomer(query: CatalogQueryDto) {
-    const result = await this.repo.listCustomerTemplates(query as unknown as Record<string, unknown>);
-    return { data: result.rows.map((row) => this.publicTemplate(row)), pagination: { page: query.page, pageSize: query.pageSize, total: result.total } };
+    return this.cache.read("customer", query as unknown as Record<string, unknown>, async () => {
+      const result = await this.repo.listCustomerTemplates(query as unknown as Record<string, unknown>);
+      return { data: result.rows.map((row) => this.publicTemplate(row)), pagination: { page: query.page, pageSize: query.pageSize, total: result.total } };
+    });
   }
 
   async getCustomer(id: string) {
-    const row = await this.repo.findCustomerTemplate(id);
-    if (!row) throw new NotFoundException("VM template not found");
-    return this.publicTemplate(row);
+    let authoritativeRow: TemplateRow | undefined;
+    const authoritativeExists = async () => {
+      authoritativeRow ??= await this.repo.findCustomerTemplate(id);
+      return Boolean(authoritativeRow);
+    };
+    // In shadow mode this deliberately executes the authoritative query before
+    // any cache return; Bloom can never alter a 404 or authorization outcome.
+    await this.bloom.shadowCheck(id, authoritativeExists, () => this.repo.listCustomerTemplateIds());
+    return this.cache.read("customer", { id }, async () => {
+      const row = authoritativeRow ?? await this.repo.findCustomerTemplate(id);
+      if (!row) throw new NotFoundException("VM template not found");
+      return this.publicTemplate(row);
+    });
   }
 
   async listProvider(user: AuthenticatedPrincipal, organizationId: string, page: number, pageSize: number) {
@@ -42,7 +58,7 @@ export class CatalogService {
     if (dto.availability === "retired" && dto.active === true) throw new BadRequestException("A retired template cannot be active");
     try {
       const row = await this.repo.createTemplate({ ...dto, createdBy: user.userId });
-      return this.providerTemplate(row);
+      await this.afterTemplateCommit(row.id); return this.providerTemplate(row);
     } catch (error) {
       this.translateRepositoryError(error);
       if (this.isUniqueViolation(error)) throw new ConflictException("A template with this slug already exists in this organization");
@@ -56,7 +72,7 @@ export class CatalogService {
     try {
       const row = await this.repo.updateTemplate(id, organizationId, dto as unknown as Record<string, unknown>, user.userId);
       if (!row) throw new NotFoundException("VM template not found");
-      return this.providerTemplate(row);
+      await this.afterTemplateCommit(row.id); return this.providerTemplate(row);
     } catch (error) {
       this.translateRepositoryError(error);
       if (this.isUniqueViolation(error)) throw new ConflictException("A template with this slug already exists in this organization");
@@ -72,7 +88,7 @@ export class CatalogService {
     if (state.availability === "retired") state.active = false;
     const row = await this.repo.setTemplateState(id, organizationId, state, user.userId);
     if (!row) throw new NotFoundException("VM template not found");
-    return this.providerTemplate(row);
+    await this.afterTemplateCommit(row.id); return this.providerTemplate(row);
   }
 
   async checkTemplateCapacity(template: TemplateRow) {
@@ -114,4 +130,8 @@ export class CatalogService {
   }
 
   private isUniqueViolation(error: unknown): boolean { return typeof error === "object" && error !== null && "code" in error && (error as { code?: string }).code === "23505"; }
+  private async afterTemplateCommit(id: string): Promise<void> {
+    await this.cache.advanceGeneration();
+    await this.bloom.addCommittedTemplate(id);
+  }
 }
