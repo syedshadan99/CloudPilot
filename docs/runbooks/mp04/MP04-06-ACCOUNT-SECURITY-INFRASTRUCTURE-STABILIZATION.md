@@ -110,4 +110,4 @@ MP04.7 may proceed with the explicit gaps in [MP04-06-CAPABILITY-GAPS.md](MP04-0
 
 ## N. Git delivery
 
-Initial state was branch `Ayan` at `c78cd0b`, aligned with `origin/Ayan`. The supplied untracked `supporting-documents/planning/CUSTOMER-PORTAL-ROADMAP.md` was read and preserved; it was not staged. Commit/push state is to be recorded after the reviewed MP04.6 commit.
+Initial state was branch `Ayan` at `c78cd0b`, aligned with `origin/Ayan`. Reviewed MP04.6 source, tests, contracts, report, capability gaps, and verification-register changes were committed as `4b832d9` (`fix(mp04): bind account notifications to sessions`). The supplied untracked `supporting-documents/planning/CUSTOMER-PORTAL-ROADMAP.md` was read and preserved; it was not staged. Push status is reported with the final handoff.
