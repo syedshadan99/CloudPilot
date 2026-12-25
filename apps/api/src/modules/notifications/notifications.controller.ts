@@ -1,54 +1,52 @@
 import {
-  Body,
   Controller,
   Get,
   Param,
+  ParseUUIDPipe,
   Patch,
-  Post,
   Query,
 } from "@nestjs/common";
+import { CurrentUser, Roles } from "../../common/decorators/index.js";
+import type { AuthenticatedPrincipal } from "../../common/auth/authenticated-principal.js";
 import { NotificationsService } from "./notifications.service.js";
-import { CreateNotificationDto, MarkReadDto } from "./dto/notification.dto.js";
+import { NotificationQueryDto } from "./dto/notification.dto.js";
 
 @Controller("notifications")
+@Roles("customer", "provider_admin", "provider_staff")
 export class NotificationsController {
   constructor(private readonly notifications: NotificationsService) {}
 
-  /** POST /api/v1/notifications */
-  @Post()
-  create(@Body() dto: CreateNotificationDto) {
-    return this.notifications.createNotification(dto);
-  }
-
-  /** GET /api/v1/notifications?userId=...&unreadOnly=...&limit=... */
+  /** GET /api/v1/notifications?unreadOnly=...&limit=... */
   @Get()
   list(
-    @Query("userId") userId: string,
-    @Query("unreadOnly") unreadOnly?: string,
-    @Query("limit") limit?: string,
+    @CurrentUser() user: AuthenticatedPrincipal,
+    @Query() query: NotificationQueryDto,
   ) {
     return this.notifications.listForUser(
-      userId,
-      unreadOnly === "true",
-      limit ? parseInt(limit, 10) : 50,
+      user.userId,
+      query.unreadOnly === "true",
+      query.limit ?? 50,
     );
   }
 
-  /** GET /api/v1/notifications/unread-count?userId=... */
+  /** GET /api/v1/notifications/unread-count */
   @Get("unread-count")
-  unreadCount(@Query("userId") userId: string) {
-    return this.notifications.getUnreadCount(userId);
+  unreadCount(@CurrentUser() user: AuthenticatedPrincipal) {
+    return this.notifications.getUnreadCount(user.userId);
   }
 
   /** PATCH /api/v1/notifications/:id/read */
   @Patch(":id/read")
-  markAsRead(@Param("id") id: string, @Body() dto: MarkReadDto) {
-    return this.notifications.markAsRead(id, dto.userId);
+  markAsRead(
+    @Param("id", new ParseUUIDPipe()) id: string,
+    @CurrentUser() user: AuthenticatedPrincipal,
+  ) {
+    return this.notifications.markAsRead(id, user.userId);
   }
 
   /** PATCH /api/v1/notifications/read-all */
   @Patch("read-all")
-  markAllAsRead(@Body() dto: MarkReadDto) {
-    return this.notifications.markAllAsRead(dto.userId);
+  markAllAsRead(@CurrentUser() user: AuthenticatedPrincipal) {
+    return this.notifications.markAllAsRead(user.userId);
   }
 }

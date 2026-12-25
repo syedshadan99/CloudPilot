@@ -39,7 +39,7 @@ describe('MP02.1 provider contract', () => {
   });
   it('reads the notification count using the actual response field', async () => {
     vi.stubGlobal('fetch',vi.fn().mockResolvedValue(new Response(JSON.stringify({unreadCount:3}),{status:200})));
-    expect(await providerApi.unreadNotifications('actor')).toEqual({unreadCount:3});
+    expect(await providerApi.unreadNotifications()).toEqual({unreadCount:3});
   });
   it('keeps audit activity organization-scoped', async () => {
     const fetchMock=vi.fn().mockResolvedValue(new Response(JSON.stringify({data:[{event_type:'created'}]}),{status:200}));vi.stubGlobal('fetch',fetchMock);

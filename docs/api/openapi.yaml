@@ -30,172 +30,6 @@ tags:
   - name: Onboarding
   - name: Chat
 paths:
-  /api/v1/audit/logs:
-    get:
-      tags:
-        - Audit
-      operationId: AuditController_queryLogs
-      summary: GET /api/v1/audit/logs
-      description: Implemented by apps/api/src/modules/audit/audit.controller.ts (AuditController.queryLogs).
-      security:
-        - cookieSession: []
-      parameters:
-        - name: actorId
-          in: query
-          required: true
-          schema:
-            type: string
-        - name: role
-          in: query
-          schema:
-            type: string
-        - name: entityType
-          in: query
-          schema:
-            type: string
-        - name: entityId
-          in: query
-          schema:
-            type: string
-        - name: action
-          in: query
-          schema:
-            type: string
-        - name: limit
-          in: query
-          schema:
-            type: integer
-      responses:
-        "200":
-          description: Successful response
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/JsonObject"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-    post:
-      tags:
-        - Audit
-      operationId: AuditController_append
-      summary: POST /api/v1/audit/logs
-      description: Implemented by apps/api/src/modules/audit/audit.controller.ts (AuditController.append).
-      security:
-        - cookieSession: []
-      parameters:
-        - name: actorId
-          in: query
-          required: true
-          schema:
-            type: string
-        - name: role
-          in: query
-          schema:
-            type: string
-        - name: entityType
-          in: query
-          schema:
-            type: string
-        - name: entityId
-          in: query
-          schema:
-            type: string
-        - name: action
-          in: query
-          schema:
-            type: string
-        - name: limit
-          in: query
-          schema:
-            type: integer
-        - $ref: "#/components/parameters/CsrfToken"
-      responses:
-        "201":
-          description: Successful response
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/JsonObject"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "409":
-          $ref: "#/components/responses/Conflict"
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/JsonObject"
-  /api/v1/audit/logs/entity/{entityType}/{entityId}:
-    get:
-      tags:
-        - Audit
-      operationId: AuditController_getEntityHistory
-      summary: GET /api/v1/audit/logs/entity/{entityType}/{entityId}
-      description: Implemented by apps/api/src/modules/audit/audit.controller.ts (AuditController.getEntityHistory).
-      security:
-        - cookieSession: []
-      parameters:
-        - name: entityType
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
-        - name: entityId
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
-        - name: actorId
-          in: query
-          required: true
-          schema:
-            type: string
-        - name: role
-          in: query
-          schema:
-            type: string
-        - name: entityType
-          in: query
-          schema:
-            type: string
-        - name: entityId
-          in: query
-          schema:
-            type: string
-        - name: action
-          in: query
-          schema:
-            type: string
-        - name: limit
-          in: query
-          schema:
-            type: integer
-      responses:
-        "200":
-          description: Successful response
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/JsonObject"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
   /api/v1/auth/forgot-password:
     post:
       tags:
@@ -1060,9 +894,25 @@ paths:
       operationId: NotificationsController_list
       summary: GET /api/v1/notifications
       description: Implemented by apps/api/src/modules/notifications/notifications.controller.ts (NotificationsController.list).
+      x-cloudpilot-roles:
+        - customer
+        - provider_admin
+        - provider_staff
       security:
         - cookieSession: []
-      parameters: []
+      parameters:
+        - name: unreadOnly
+          in: query
+          schema:
+            type: boolean
+            default: false
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
       responses:
         "200":
           description: Successful response
@@ -1076,37 +926,6 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
-    post:
-      tags:
-        - Notifications
-      operationId: NotificationsController_create
-      summary: POST /api/v1/notifications
-      description: Implemented by apps/api/src/modules/notifications/notifications.controller.ts (NotificationsController.create).
-      security:
-        - cookieSession: []
-      parameters:
-        - $ref: "#/components/parameters/CsrfToken"
-      responses:
-        "201":
-          description: Successful response
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/JsonObject"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "409":
-          $ref: "#/components/responses/Conflict"
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/JsonObject"
   /api/v1/notifications/{id}/read:
     patch:
       tags:
@@ -1114,6 +933,10 @@ paths:
       operationId: NotificationsController_markAsRead
       summary: PATCH /api/v1/notifications/{id}/read
       description: Implemented by apps/api/src/modules/notifications/notifications.controller.ts (NotificationsController.markAsRead).
+      x-cloudpilot-roles:
+        - customer
+        - provider_admin
+        - provider_staff
       security:
         - cookieSession: []
       parameters:
@@ -1148,6 +971,10 @@ paths:
       operationId: NotificationsController_markAllAsRead
       summary: PATCH /api/v1/notifications/read-all
       description: Implemented by apps/api/src/modules/notifications/notifications.controller.ts (NotificationsController.markAllAsRead).
+      x-cloudpilot-roles:
+        - customer
+        - provider_admin
+        - provider_staff
       security:
         - cookieSession: []
       parameters:
@@ -1174,6 +1001,10 @@ paths:
       operationId: NotificationsController_unreadCount
       summary: GET /api/v1/notifications/unread-count
       description: Implemented by apps/api/src/modules/notifications/notifications.controller.ts (NotificationsController.unreadCount).
+      x-cloudpilot-roles:
+        - customer
+        - provider_admin
+        - provider_staff
       security:
         - cookieSession: []
       parameters: []

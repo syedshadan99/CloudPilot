@@ -173,6 +173,7 @@ function providerReportParameters() {
 function queryParameters(route) {
   const path = openApiPath(route);
   const params = [];
+  if (path === "/api/v1/notifications") params.push({ name: "unreadOnly", in: "query", schema: { type: "boolean", default: false } }, { name: "limit", in: "query", schema: { type: "integer", minimum: 1, maximum: 100, default: 50 } });
   for (const name of [...path.matchAll(/\{([^}]+)\}/g)].map((match) => match[1])) params.push({ name, in: "path", required: true, schema: { ...uuid } });
   if (path.startsWith("/api/v1/provider/") || path === "/api/v1/provider" || path.startsWith("/api/v1/provider/analytics/") || path.startsWith("/api/v1/provider/negotiation-policies") || path.startsWith("/api/v1/pricing/versions") || path.startsWith("/api/v1/provider/vm-templates") || path.startsWith("/api/v1/provider/capacity-pools")) {
     params.push(...providerReportParameters());
@@ -195,7 +196,6 @@ function bodySchema(route) {
   const key = `${route.method} ${openApiPath(route)}`;
   if (exactBodies.has(key)) return exactBodies.get(key);
   if (route.method === "post" && route.path === "/api/v1/audit/logs") return "JsonObject";
-  if (route.method === "post" && route.path === "/api/v1/notifications") return "JsonObject";
   return undefined;
 }
 

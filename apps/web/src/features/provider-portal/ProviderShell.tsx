@@ -77,7 +77,7 @@ export function ProviderLayout({ children }: { children: ReactNode }) {
   const [unread, setUnread] = useState(0);
   useEffect(() => { document.title = `CloudPilot · ${pageTitle(location.pathname)}`; }, [location.pathname]);
   useEffect(() => { document.documentElement.dataset.theme = dark ? 'dark' : 'light'; try { localStorage.setItem('cloudpilot-theme', dark ? 'dark' : 'light'); } catch { /* optional */ } }, [dark]);
-  useEffect(() => { if (!account) return; let live = true; const load = () => { void providerApi.unreadNotifications(account.id).then(result => { if (live) setUnread(providerNumber(result.unreadCount)); }).catch(() => { if (live) setUnread(0); }); }; load(); window.addEventListener('cloudpilot-provider-notifications-changed',load); return () => { live = false; window.removeEventListener('cloudpilot-provider-notifications-changed',load); }; }, [account?.id]);
+  useEffect(() => { if (!account) return; let live = true; const load = () => { void providerApi.unreadNotifications().then(result => { if (live) setUnread(providerNumber(result.unreadCount)); }).catch(() => { if (live) setUnread(0); }); }; load(); window.addEventListener('cloudpilot-provider-notifications-changed',load); return () => { live = false; window.removeEventListener('cloudpilot-provider-notifications-changed',load); }; }, [account?.id]);
   const initials = useMemo(() => (account?.fullName ?? 'Provider').split(/\s+/).map((part) => part[0]).join('').slice(0, 2).toUpperCase(), [account?.fullName]);
   async function signOut() { setLogoutError(''); try { await logout(); navigate('/sign-in', { replace: true }); } catch (error) { setLogoutError(errorText(error)); } }
   return <div className="cp-provider" data-theme={dark ? 'dark' : 'light'} ref={ref}>
