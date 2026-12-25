@@ -2,9 +2,10 @@ import assert from "node:assert/strict";
 import test, { after } from "node:test";
 import pg from "pg";
 import { ProviderRepository } from "../../dist/modules/provider/provider.repository.js";
+import { disposableDatabaseOptions } from "./test-database.mjs";
 
 const { Pool } = pg;
-const pool = new Pool(process.env.DATABASE_URL ? { connectionString: process.env.DATABASE_URL } : { host: process.env.PGHOST ?? "127.0.0.1", port: Number(process.env.PGPORT ?? 5432), database: process.env.PGDATABASE ?? "cloudpilot", user: process.env.PGUSER ?? "cloudpilot", password: process.env.PGPASSWORD ?? "" });
+const pool = new Pool(disposableDatabaseOptions());
 const providerOrg = "10000000-0000-0000-0000-000000000001";
 const otherOrg = "10000000-0000-0000-0000-000000000002";
 const customer = "20000000-0000-0000-0000-000000000001";

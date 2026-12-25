@@ -3,15 +3,10 @@ import test, { after } from "node:test";
 import { randomUUID } from "node:crypto";
 import bcrypt from "bcryptjs";
 import pg from "pg";
+import { disposableDatabaseOptions } from "./test-database.mjs";
 
 const { Pool } = pg;
-const pool = new Pool({
-  host: process.env.PGHOST ?? "127.0.0.1",
-  port: Number(process.env.PGPORT ?? 5432),
-  database: process.env.PGDATABASE ?? "cloudpilot",
-  user: process.env.PGUSER ?? "cloudpilot",
-  password: process.env.PGPASSWORD ?? "",
-});
+const pool = new Pool(disposableDatabaseOptions());
 
 test("seeded demo password is verifiable by the Node bcrypt implementation", async () => {
   const result = await pool.query("SELECT password_hash FROM users WHERE normalized_email = $1", ["customer.demo@cloudpilot.invalid"]);

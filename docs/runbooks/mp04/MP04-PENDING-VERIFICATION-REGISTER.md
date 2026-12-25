@@ -59,3 +59,22 @@ This register preserves testing debt until each item is actually executed and pa
 - **Pending/blocked:** React DOM interaction tests for 25 screens (no approved DOM/user-event tooling); actual routing/auth rendering, keyboard/accessibility, loading/empty/error/retry UI, browser light/dark/responsive; authenticated backend/CSRF/database/worker behavior. Current 25/25 coverage is source/API contract representation, not component behavioral acceptance.
 - **Closure requirements:** Obtain approval or an existing approved DOM test harness; add meaningful rendered interaction/route tests for every interactive screen and honest unavailable states; run browser acceptance in MP04.9; keep backend/database/worker obligations from MP04.1â€“MP04.7 open until executed.
 - **Status:** PARTIAL â€” API contract coverage added; screen-level component behavior not yet certified.
+
+## MP04.10 consolidated update (2026-12-25)
+
+The historical entries above are preserved. Current evidence supersedes only the old missing-Redis/build blocker: `npm run build --workspace @cloudpilot/api` now passes and `npm run test:unit` passes 54/54. MP04.1–MP04.7 remain PARTIAL because DB persistence/concurrency, authenticated HTTP/CSRF, worker runtime and customer/provider browser requirements have not been run. Redis runtime and optional infrastructure checks also remain open.
+
+### MP04.9 — Live browser and staging setup
+
+- **Evidence:** Vite frontend and Playwright Chromium public landing smoke ran; screenshot inspected outside the repository; HTTP 200 and no page-level JS exception. This did not reach an authenticated customer workflow.
+- **Blocked:** No staging-only credentials for `cloudpilot_mp04_test` at `127.0.0.1:55432` were available. Repository `.env` targets development DB `cloudpilot` at port 5432 and was not used. API/worker were not started; no migration, fixture or DB query was run. Browser console showed API proxy failures because API was unavailable and a network-blocked external font request.
+- **Closure:** Securely provide stage credentials; verify DB identity first; then apply staging migrations/fixtures, start API/web/worker, test authenticated customer/provider flows, persistence, CSRF, worker behavior, console/network and visual matrix.
+- **Status:** PARTIAL — public landing smoke only; Gate B remains NOT CERTIFIED.
+
+### MP04.10 — Grand code audit and regression review
+
+- **Source repairs:** C25 payment activity linked to nonexistent `/app/payments`; now links to the registered `/app/invoices` with a rendered regression test. Integration DB pools fail closed unless explicitly configured for the isolated MP04 database; unit tests reject the development default. No API/schema or migration change.
+- **Tests:** API build PASS; API unit 54/54 PASS; integration suites now fail closed unless isolated test credentials target localhost:55432/cloudpilot_mp04_test; web build PASS (existing large-chunk warning); docs check PASS (126 routes / 126 operations); web Vitest baseline was 69/69 before new component tests; focused component suite 4/4 PASS. Final web Vitest run: 10 files / 73 tests passed; final diff check passed (Windows line-ending advisory only).
+- **Coverage:** C01–C25 API/source contracts represented. Rendered React component behavior exists for 4/25 (C10, C14, C24, C25); remaining 21 are open.
+- **Open:** CG-05B/05D policy blocker; CG-06A producer coverage beyond provisioning; all isolated DB, HTTP/CSRF, concurrency, worker, provider/customer browser and optional topology tests.
+- **Status:** PARTIAL. Gate A PARTIAL; Gate B DEFERRED — NOT CERTIFIED.
