@@ -1,10 +1,13 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Button, CustomerShell, EmptyState, ErrorState, LoadingState, Panel, PortalPage, SimulationNote, StatusBadge, money, recordValue } from "../../../components/workspace/CustomerShell";
 import { PortalArt } from "../../../components/workspace/PortalVisuals";
 import { useAuth } from "../../auth/context/AuthProvider";
 import { portalApi, type Quote, type Template } from "../../../lib/api/portal";
 import { portalErrorText } from "../../../lib/api/client";
+import { buildQuoteRequest, filterCatalogTemplates, loadCompleteCatalog } from "./catalog-contract";
+
+const supportedOperatingSystems = ["Ubuntu 24.04 LTS", "Debian 12", "Rocky Linux 9", "Windows Server 2022"];
 
 export function CatalogPage() {
   const navigate = useNavigate();
@@ -14,9 +17,17 @@ export function CatalogPage() {
   const [search, setSearch] = useState("");
   const [availability, setAvailability] = useState("");
   const [os, setOs] = useState("");
-  const load = () => { setLoading(true); setError(null); void portalApi.templates(1, 100, { availability: availability || undefined, operatingSystem: os || undefined }).then((result) => setTemplates(result.data)).catch(setError).finally(() => setLoading(false)); };
-  useEffect(() => { load(); }, [availability, os]);
-  const filtered = useMemo(() => templates.filter((template) => `${template.name} ${template.description ?? ""} ${template.operatingSystem}`.toLowerCase().includes(search.toLowerCase())), [templates, search]);
+  const requestSequence = useRef(0);
+  const load = () => {
+    const sequence = ++requestSequence.current;
+    setLoading(true); setError(null);
+    void loadCompleteCatalog((page, pageSize) => portalApi.templates(page, pageSize, { availability: availability || undefined }))
+      .then((result) => { if (sequence === requestSequence.current) setTemplates(result); })
+      .catch((caught) => { if (sequence === requestSequence.current) setError(caught); })
+      .finally(() => { if (sequence === requestSequence.current) setLoading(false); });
+  };
+  useEffect(() => { load(); return () => { requestSequence.current += 1; }; }, [availability]);
+  const filtered = filterCatalogTemplates(templates, { operatingSystem: os, search });
   return <CustomerShell title="VM catalog"><PortalPage code="C03" title="Find your next cloud resource" description="Explore supported templates and tailor resources to your workload." actions={<Button onClick={() => navigate("/app/catalog/custom")}>+ Custom configuration</Button>}>
     <div className="cp-filter-bar"><div className="cp-field"><label htmlFor="catalog-search">Search templates</label><input id="catalog-search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search by name or workload" /></div><div className="cp-field"><label htmlFor="catalog-os">Operating system</label><select id="catalog-os" value={os} onChange={(event) => setOs(event.target.value)}><option value="">All operating systems</option><option value="linux">Linux</option><option value="windows">Windows</option></select></div><div className="cp-field"><label htmlFor="catalog-availability">Availability</label><select id="catalog-availability" value={availability} onChange={(event) => setAvailability(event.target.value)}><option value="">All availability</option><option value="available">Available</option><option value="limited">Limited</option></select></div><Button variant="secondary" onClick={load}>Refresh</Button></div>
     {loading ? <LoadingState /> : error ? <ErrorState error={error} retry={load} /> : filtered.length === 0 ? <EmptyState title="No supported templates match" description="Adjust the filters or start a custom configuration through a guided negotiation." action={<Button onClick={() => navigate("/app/negotiation")}>Start negotiation</Button>} /> : <div className="cp-catalog-grid">{filtered.map((template) => <TemplateCard key={template.id} template={template} onOpen={() => navigate(`/app/catalog/${template.id}`)} />)}</div>}
@@ -36,17 +47,69 @@ export function TemplateDetailPage({ custom = false }: { custom?: boolean }) {
   const [template, setTemplate] = useState<Template | null>(null);
   const [loading, setLoading] = useState(!custom);
   const [error, setError] = useState<unknown>(null);
-  const [form, setForm] = useState({ cpuCores: 2, ramGb: 4, storageGb: 50, operatingSystem: "linux", region: "", billingCycle: "monthly", rentalDurationDays: 30, templateId: templateId ?? "" });
+  const [form, setForm] = useState({ cpuCores: 2, ramGb: 4, storageGb: 50, operatingSystem: "", billingCycle: "monthly", rentalDurationDays: 30 });
+  const [catalogSources, setCatalogSources] = useState<Template[]>([]);
+  const [sourceId, setSourceId] = useState("");
+  const [customLoading, setCustomLoading] = useState(custom);
   const [quote, setQuote] = useState<Quote | null>(null);
   const [busy, setBusy] = useState(false);
-  useEffect(() => { if (!templateId) return; void portalApi.template(templateId).then((result) => { setTemplate(result); setForm((current) => ({ ...current, templateId: result.id, cpuCores: result.cpuCores, ramGb: result.ramGb, storageGb: result.storageGb, operatingSystem: result.operatingSystem, region: result.region ?? "" })); }).catch(setError).finally(() => setLoading(false)); }, [templateId]);
+
+  useEffect(() => {
+    if (!templateId) return;
+    setLoading(true); setError(null); setTemplate(null);
+    void portalApi.template(templateId).then((result) => {
+      setTemplate(result);
+      setForm((current) => ({ ...current, cpuCores: result.cpuCores, ramGb: result.ramGb, storageGb: result.storageGb, operatingSystem: result.operatingSystem }));
+    }).catch(setError).finally(() => setLoading(false));
+  }, [templateId]);
+  useEffect(() => {
+    if (!custom) return;
+    setCustomLoading(true); setError(null);
+    void loadCompleteCatalog((page, pageSize) => portalApi.templates(page, pageSize))
+      .then((result) => {
+        const eligible = result.filter((item) => item.eligibleForQuote && item.providerOrganizationId && item.region && item.storageType && item.bandwidthMbps);
+        setCatalogSources(eligible);
+        if (eligible[0]) {
+          setSourceId(eligible[0].id);
+          setForm((current) => ({ ...current, operatingSystem: eligible[0].operatingSystem }));
+        }
+      }).catch(setError).finally(() => setCustomLoading(false));
+  }, [custom]);
+
+  const quoteSource = custom ? catalogSources.find((item) => item.id === sourceId) : template ?? undefined;
   const update = (key: string, value: string | number) => { setForm((current) => ({ ...current, [key]: value })); setQuote(null); };
-  async function getQuote() { setBusy(true); setError(null); try { const result = await portalApi.quote({ ...form, ...(form.templateId ? { templateId: form.templateId } : {}) }); setQuote(result); } catch (caught) { setError(caught); } finally { setBusy(false); } }
-  async function negotiate() { setBusy(true); setError(null); try { const session = await portalApi.createSession(account?.id ?? "", `Configuration for ${template?.name ?? "custom VM"}`); await portalApi.updateRequirements(session.id, { cpuCores: form.cpuCores, ramGb: form.ramGb, storageGb: form.storageGb, os: form.operatingSystem, durationDays: form.rentalDurationDays, billingCycle: form.billingCycle }); navigate(`/app/negotiation/${session.id}`); } catch (caught) { setError(caught); } finally { setBusy(false); } }
-  if (loading) return <CustomerShell title="Configuration"><PortalPage code="C04" title="Configure your cloud VM"><LoadingState /></PortalPage></CustomerShell>;
+  async function getQuote() {
+    if (!quoteSource) { setError(new Error("Choose an eligible provider configuration before requesting a custom quote.")); return; }
+    setBusy(true); setError(null);
+    try { setQuote(await portalApi.quote(buildQuoteRequest(form, quoteSource, custom ? undefined : template ?? undefined))); }
+    catch (caught) { setError(caught); }
+    finally { setBusy(false); }
+  }
+  async function negotiate() {
+    setBusy(true); setError(null);
+    try {
+      const session = await portalApi.createSession(account?.id ?? "", `Configuration for ${template?.name ?? "custom VM"}`);
+      await portalApi.updateRequirements(session.id, { cpuCores: form.cpuCores, ramGb: form.ramGb, storageGb: form.storageGb, os: form.operatingSystem, durationDays: form.rentalDurationDays, billingCycle: form.billingCycle });
+      navigate(`/app/negotiation/${session.id}`);
+    } catch (caught) { setError(caught); }
+    finally { setBusy(false); }
+  }
+  if (loading || customLoading) return <CustomerShell title="Configuration"><PortalPage code="C04" title="Configure your cloud VM"><LoadingState /></PortalPage></CustomerShell>;
   if (error && !template && !custom) return <CustomerShell title="Configuration"><PortalPage code="C04" title="Configure your cloud VM"><ErrorState error={error} /></PortalPage></CustomerShell>;
+
+  const returnedAvailability = (quote?.availability as { available?: boolean } | undefined)?.available;
   return <CustomerShell title="Configuration"><PortalPage code="C04" title={custom ? "Configure your cloud VM" : `Configure ${template?.name ?? "your cloud VM"}`} description="Choose supported resources and request a server-validated quote." actions={<Link className="cp-button cp-button-secondary" to="/app/catalog">← Catalog</Link>}>
-    <div className="cp-config-layout"><Panel title="Compute configuration"><div className="cp-form-grid cp-form-grid-three"><Field label="vCPU" value={String(form.cpuCores)} min={1} max={64} onChange={(value) => update("cpuCores", Number(value))} /><Field label="Memory (GB)" value={String(form.ramGb)} min={1} max={512} onChange={(value) => update("ramGb", Number(value))} /><Field label="Storage (GB)" value={String(form.storageGb)} min={10} max={10240} onChange={(value) => update("storageGb", Number(value))} /><div className="cp-field"><label htmlFor="config-os">Operating system</label><select id="config-os" value={form.operatingSystem} onChange={(event) => update("operatingSystem", event.target.value)}><option value="linux">Linux</option><option value="windows">Windows</option></select></div><div className="cp-field"><label htmlFor="config-cycle">Billing cycle</label><select id="config-cycle" value={form.billingCycle} onChange={(event) => update("billingCycle", event.target.value)}><option value="hourly">Hourly</option><option value="daily">Daily</option><option value="monthly">Monthly</option></select></div><Field label="Duration (days)" value={String(form.rentalDurationDays)} min={1} max={3650} onChange={(value) => update("rentalDurationDays", Number(value))} /></div><p className="cp-note">Changing a resource invalidates a previous quote. Request a fresh quote after each configuration change.</p></Panel><Panel title="Configuration summary"><PortalArt kind="configuration" className="cp-panel-art" /><div className="cp-spec-grid"><span><strong>{form.cpuCores}</strong>vCPU</span><span><strong>{form.ramGb} GB</strong>Memory</span><span><strong>{form.storageGb} GB</strong>Storage</span></div><dl className="cp-detail-list"><div><dt>Availability</dt><dd>{template?.availability ?? "Not checked"}</dd></div><div><dt>Quote</dt><dd>{quote ? String(recordValue(quote, "finalPrice", "price", "total") ?? "Returned") : "Not requested"}</dd></div><div><dt>Currency</dt><dd>{String(recordValue(quote ?? {}, "currency") ?? template?.pricing?.currency ?? "From server")}</dd></div></dl><div className="cp-config-actions"><Button disabled={busy} onClick={() => void getQuote()}>{busy ? "Checking…" : "Request quote"}</Button><Button variant="secondary" disabled={busy} onClick={() => void negotiate()}>Negotiate this configuration</Button></div></Panel></div>{error ? <p className="cp-form-error" role="alert">{portalErrorText(error)}</p> : null}<SimulationNote>Rates and availability are authoritative only when returned by the backend.</SimulationNote>
+    <div className="cp-config-layout">
+      <Panel title="Compute configuration">
+        {custom ? <div className="cp-field"><label htmlFor="quote-provider">Provider pricing context</label><select id="quote-provider" value={sourceId} onChange={(event) => { const source = catalogSources.find((item) => item.id === event.target.value); setSourceId(event.target.value); setQuote(null); if (source) update("operatingSystem", source.operatingSystem); }}><option value="">Select an available provider configuration</option>{catalogSources.map((item) => <option key={item.id} value={item.id}>{item.providerName} · {item.region} · {item.name}</option>)}</select></div> : null}
+        <div className="cp-form-grid cp-form-grid-three"><Field label="vCPU" value={String(form.cpuCores)} min={1} max={256} onChange={(value) => update("cpuCores", Number(value))} /><Field label="Memory (GB)" value={String(form.ramGb)} min={1} max={4096} onChange={(value) => update("ramGb", Number(value))} /><Field label="Storage (GB)" value={String(form.storageGb)} min={1} max={65536} onChange={(value) => update("storageGb", Number(value))} /><div className="cp-field"><label htmlFor="config-os">Operating system</label><select id="config-os" value={form.operatingSystem} onChange={(event) => update("operatingSystem", event.target.value)}><option value="">Select an operating system</option>{supportedOperatingSystems.map((os) => <option key={os} value={os}>{os}</option>)}</select></div><div className="cp-field"><label htmlFor="config-cycle">Billing cycle</label><select id="config-cycle" value={form.billingCycle} onChange={(event) => update("billingCycle", event.target.value)}><option value="hourly">Hourly</option><option value="daily">Daily</option><option value="monthly">Monthly</option></select></div><Field label="Duration (days)" value={String(form.rentalDurationDays)} min={1} max={3650} onChange={(value) => update("rentalDurationDays", Number(value))} /></div>
+        <p className="cp-note">{custom ? "Custom pricing uses the selected provider configuration’s region, storage type and bandwidth basis." : "Changing a resource invalidates a previous quote. Request a fresh quote after each configuration change."}</p>
+      </Panel>
+      <Panel title="Configuration summary"><PortalArt kind="configuration" className="cp-panel-art" /><div className="cp-spec-grid"><span><strong>{form.cpuCores}</strong>vCPU</span><span><strong>{form.ramGb} GB</strong>Memory</span><span><strong>{form.storageGb} GB</strong>Storage</span></div><dl className="cp-detail-list"><div><dt>Availability</dt><dd>{returnedAvailability === true ? "Available for requested configuration" : returnedAvailability === false ? "Unavailable for requested configuration" : template?.availability ?? "Not checked"}</dd></div><div><dt>Quote</dt><dd>{quote ? String(recordValue(quote, "total") ?? "Returned") : "Not requested"}</dd></div><div><dt>Currency</dt><dd>{String(recordValue(quote ?? {}, "currency") ?? template?.pricing?.currency ?? "From server")}</dd></div></dl><div className="cp-config-actions"><Button disabled={busy || !quoteSource || !form.operatingSystem} onClick={() => void getQuote()}>{busy ? "Checking…" : "Request quote"}</Button><Button variant="secondary" disabled={busy || !form.operatingSystem} onClick={() => void negotiate()}>Negotiate this configuration</Button></div></Panel>
+    </div>
+    {custom && !catalogSources.length && !customLoading ? <p className="cp-form-error" role="alert">No eligible public provider pricing context is available for a custom quote.</p> : null}
+    {error ? <p className="cp-form-error" role="alert">{portalErrorText(error)}</p> : null}
+    <SimulationNote>Rates and availability are authoritative only when returned by the backend.</SimulationNote>
   </PortalPage></CustomerShell>;
 }
 
