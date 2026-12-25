@@ -1,12 +1,18 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Get,
   Param,
+  ParseUUIDPipe,
   Patch,
   Post,
   Query,
 } from "@nestjs/common";
+import { CurrentUser, Roles } from "../../common/decorators/index.js";
+import type { AuthenticatedPrincipal } from "../../common/auth/authenticated-principal.js";
+import { AuthorizationService } from "../identity/services/authorization.service.js";
+import { UUID_SHAPE } from "../provider/dto/provider.dto.js";
 import { SupportService } from "./support.service.js";
 import {
   CreateTicketDto,
@@ -17,64 +23,125 @@ import {
 
 @Controller("support/tickets")
 export class SupportController {
-  constructor(private readonly support: SupportService) {}
+  constructor(
+    private readonly support: SupportService,
+    private readonly authorization: AuthorizationService,
+  ) {}
 
   /** POST /api/v1/support/tickets */
   @Post()
-  createTicket(@Body() dto: CreateTicketDto) {
-    return this.support.createTicket(dto);
+  @Roles("customer")
+  createTicket(@CurrentUser() user: AuthenticatedPrincipal, @Body() dto: CreateTicketDto) {
+    return this.support.createTicket({ ...dto, customerId: user.userId });
   }
 
-  /** GET /api/v1/support/tickets?actorId=...&role=...&status=...&assignedTo=... */
+  /** GET /api/v1/support/tickets */
   @Get()
-  listTickets(
-    @Query("actorId") actorId: string,
-    @Query("role") role?: string,
+  async listTickets(
+    @CurrentUser() user: AuthenticatedPrincipal,
+    @Query("organizationId") organizationId?: string,
     @Query("status") status?: string,
     @Query("assignedTo") assignedTo?: string,
     @Query("priority") priority?: string,
   ) {
-    return this.support.listTickets(actorId, role ?? "CUSTOMER", {
-      status,
-      assignedTo,
-      priority,
-    });
+    const isProvider = user.role === "provider_admin" || user.role === "provider_staff";
+    if (isProvider) {
+      const orgId = this.requireOrganizationId(organizationId);
+      await this.authorization.assertOrganizationMember(user.userId, orgId);
+      return this.support.listTickets(user.userId, "PROVIDER", {
+        organizationId: orgId,
+        status,
+        assignedTo,
+        priority,
+      });
+    }
+    return this.support.listTickets(user.userId, "CUSTOMER", { status, priority });
   }
 
-  /** GET /api/v1/support/tickets/:id?actorId=...&role=... */
+  /** GET /api/v1/support/tickets/:id */
   @Get(":id")
-  getTicket(
-    @Param("id") id: string,
-    @Query("actorId") actorId: string,
-    @Query("role") role?: string,
+  async getTicket(
+    @CurrentUser() user: AuthenticatedPrincipal,
+    @Param("id", ParseUUIDPipe) id: string,
+    @Query("organizationId") organizationId?: string,
   ) {
-    return this.support.getTicket(id, actorId, role ?? "CUSTOMER");
+    const isProvider = user.role === "provider_admin" || user.role === "provider_staff";
+    if (isProvider) {
+      const orgId = this.requireOrganizationId(organizationId);
+      await this.authorization.assertOrganizationMember(user.userId, orgId);
+      return this.support.getTicket(id, user.userId, "PROVIDER", orgId);
+    }
+    return this.support.getTicket(id, user.userId, "CUSTOMER");
   }
 
   /** POST /api/v1/support/tickets/:id/messages */
   @Post(":id/messages")
-  addMessage(
-    @Param("id") id: string,
+  async addMessage(
+    @CurrentUser() user: AuthenticatedPrincipal,
+    @Param("id", ParseUUIDPipe) id: string,
     @Body() dto: AddTicketMessageDto,
+    @Query("organizationId") organizationId?: string,
   ) {
-    return this.support.addMessage(id, dto);
+    const isProvider = user.role === "provider_admin" || user.role === "provider_staff";
+    if (isProvider) {
+      const orgId = this.requireOrganizationId(organizationId);
+      await this.authorization.assertOrganizationMember(user.userId, orgId);
+      return this.support.addMessage(id, {
+        ...dto,
+        senderId: user.userId,
+        senderRole: "PROVIDER",
+      }, orgId);
+    }
+    return this.support.addMessage(id, {
+      ...dto,
+      senderId: user.userId,
+      senderRole: "CUSTOMER",
+    });
   }
 
   /** PATCH /api/v1/support/tickets/:id/status */
   @Patch(":id/status")
-  updateStatus(
-    @Param("id") id: string,
+  async updateStatus(
+    @CurrentUser() user: AuthenticatedPrincipal,
+    @Param("id", ParseUUIDPipe) id: string,
     @Body() dto: UpdateTicketStatusDto,
+    @Query("organizationId") organizationId?: string,
   ) {
-    return this.support.updateStatus(id, dto);
+    const isProvider = user.role === "provider_admin" || user.role === "provider_staff";
+    if (isProvider) {
+      const orgId = this.requireOrganizationId(organizationId);
+      await this.authorization.assertOrganizationMember(user.userId, orgId);
+      return this.support.updateStatus(id, {
+        ...dto,
+        actorId: user.userId,
+        actorRole: "PROVIDER",
+      }, orgId);
+    }
+    return this.support.updateStatus(id, {
+      ...dto,
+      actorId: user.userId,
+      actorRole: "CUSTOMER",
+    });
   }
 
   /** PATCH /api/v1/support/tickets/:id/assign */
   @Patch(":id/assign")
-  assignTicket(
-    @Param("id") id: string,
+  @Roles("provider_admin", "provider_staff")
+  async assignTicket(
+    @CurrentUser() user: AuthenticatedPrincipal,
+    @Param("id", ParseUUIDPipe) id: string,
     @Body() dto: AssignTicketDto,
+    @Query("organizationId") organizationId?: string,
   ) {
-    return this.support.assignTicket(id, dto);
+    const orgId = this.requireOrganizationId(organizationId);
+    await this.authorization.assertOrganizationMember(user.userId, orgId);
+    return this.support.assignTicket(id, { ...dto, providerId: user.userId }, orgId);
+  }
+
+  private requireOrganizationId(value: string | undefined): string {
+    if (!value || !UUID_SHAPE.test(value)) {
+      throw new BadRequestException("A valid organizationId query parameter is required for provider support actions");
+    }
+    return value;
   }
 }

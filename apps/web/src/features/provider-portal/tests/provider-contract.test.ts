@@ -1,6 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { normalizeReport, pageCount, pageNumber, paymentLabel, providerApi, templatePayload, uuidShape } from '../api/provider';
 import { numeric, seriesGroups } from '../ProviderCharts';
+import {
+  clearProviderOrganization,
+  providerReducer,
+  selectProviderOrganization,
+  setProviderOrganizations,
+  setUnreadNotifications,
+  toggleThemeMode,
+} from '../../../store/providerSlice';
 
 afterEach(() => { vi.unstubAllGlobals(); });
 describe('MP02.1 provider contract', () => {
@@ -45,5 +53,30 @@ describe('MP02.1 provider contract', () => {
     const fetchMock=vi.fn().mockResolvedValue(new Response(JSON.stringify({data:[{event_type:'created'}]}),{status:200}));vi.stubGlobal('fetch',fetchMock);
     expect(await providerApi.activity({organizationId:'org'})).toEqual({data:[{eventType:'created'}]});
     expect(fetchMock).toHaveBeenCalledWith('/api/v1/provider/activity?organizationId=org',expect.anything());
+  });
+  it('manages provider workspace, unread notifications, and theme in Redux store', () => {
+    const orgs = [{ id: '10000000-0000-0000-0000-000000000001', name: 'Demo Org', memberRole: 'owner' }];
+    let state = providerReducer(undefined, setProviderOrganizations(orgs));
+    expect(state.organizations).toEqual(orgs);
+    state = providerReducer(state, selectProviderOrganization(orgs[0].id));
+    expect(state.organizationId).toBe(orgs[0].id);
+    state = providerReducer(state, setUnreadNotifications(4));
+    expect(state.unreadNotifications).toBe(4);
+    state = providerReducer(state, toggleThemeMode());
+    expect(state.theme).toBe('dark');
+    state = providerReducer(state, clearProviderOrganization());
+    expect(state.organizationId).toBe('');
+  });
+  it('calls newly added organization-scoped provider detail and team endpoints', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ data: [] }), { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+    await providerApi.vm('vm-1', { organizationId: 'org-1' });
+    await providerApi.invoice('inv-1', { organizationId: 'org-1' });
+    await providerApi.team({ organizationId: 'org-1' });
+    await providerApi.supportTickets({ organizationId: 'org-1', status: 'OPEN' });
+    expect(fetchMock).toHaveBeenNthCalledWith(1, '/api/v1/provider/vms/vm-1?organizationId=org-1', expect.objectContaining({ method: 'GET' }));
+    expect(fetchMock).toHaveBeenNthCalledWith(2, '/api/v1/provider/invoices/inv-1?organizationId=org-1', expect.objectContaining({ method: 'GET' }));
+    expect(fetchMock).toHaveBeenNthCalledWith(3, '/api/v1/provider/team?organizationId=org-1', expect.objectContaining({ method: 'GET' }));
+    expect(fetchMock).toHaveBeenNthCalledWith(4, '/api/v1/support/tickets?organizationId=org-1&status=OPEN', expect.objectContaining({ method: 'GET' }));
   });
 });
