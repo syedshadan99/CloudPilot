@@ -45,4 +45,24 @@ describe("customer acquisition API adapters", () => {
     expect(init?.headers).toMatchObject({ "Idempotency-Key": "stable-start-key" });
     expect(JSON.parse(String(init?.body))).toMatchObject({ chatSessionId: "session-1", templateId: "template-1", billingCycle: "monthly", rentalDurationDays: 30 });
   });
+
+  it("preserves the same idempotency key across retries of one offer confirmation", async () => {
+    const fetchMock = vi.fn((_input: RequestInfo | URL, _init?: RequestInit) => Promise.resolve(new Response(JSON.stringify({ order: { id: "order-1" }, invoice: { id: "invoice-1" } }), { status: 201 })));
+    vi.stubGlobal("document", { cookie: "cloudpilot_csrf=test" });
+    vi.stubGlobal("fetch", fetchMock);
+
+    await portalApi.confirmOffer("offer-1", "confirm-attempt-1");
+    await portalApi.confirmOffer("offer-1", "confirm-attempt-1");
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    for (const [, init] of fetchMock.mock.calls) {
+      expect(init?.method).toBe("POST");
+      expect(init?.headers).toMatchObject({ "Idempotency-Key": "confirm-attempt-1", "X-CSRF-Token": "test" });
+    }
+  });
+
+  it("rejects malformed event envelopes instead of rendering them as an empty history", async () => {
+    respond({ events: [{ id: "event-1" }] });
+    await expect(portalApi.orderEvents("order-1")).rejects.toThrow("unexpected list response");
+  });
 });

@@ -1,4 +1,4 @@
-import { portalRequest, queryString } from "./client";
+import { PortalContractError, portalRequest, queryString } from "./client";
 
 export type Page<T> = { data: T[]; pagination: { page: number; pageSize: number; total: number } };
 export type AccountProfile = {
@@ -64,7 +64,7 @@ const normalizeOrderResponse = (value: Record<string, unknown>): Order => {
 const responseRows = <T,>(value: unknown): T[] => {
   if (Array.isArray(value)) return value as T[];
   if (value && typeof value === "object" && Array.isArray((value as { data?: unknown }).data)) return (value as { data: T[] }).data;
-  return [];
+  throw new PortalContractError("CloudPilot returned an unexpected list response.");
 };
 
 export const portalApi = {
@@ -89,7 +89,7 @@ export const portalApi = {
   offer: (id: string) => portalRequest<Offer>(`offers/${id}`).then(normalizeOffer),
   offerEvents: (id: string) => portalRequest<unknown>(`offers/${id}/events`).then((result) => responseRows<Record<string, unknown>>(result)),
   declineOffer: (id: string, reason?: string) => portalRequest<Offer>(`offers/${id}/decline`, { method: "POST", body: reason ? { reason } : {}, idempotencyKey: crypto.randomUUID() }),
-  confirmOffer: (id: string) => portalRequest<{ order: Order; invoice: Invoice }>(`offers/${id}/confirm`, { method: "POST", body: {}, idempotencyKey: crypto.randomUUID() }),
+  confirmOffer: (id: string, idempotencyKey: string = crypto.randomUUID()) => portalRequest<{ order: Order; invoice: Invoice }>(`offers/${id}/confirm`, { method: "POST", body: {}, idempotencyKey }),
   orders: (page = 1, pageSize = 25) => portalRequest<Page<Order>>(`orders${queryString(pageParams(page, pageSize))}`),
   order: (id: string) => portalRequest<Record<string, unknown>>(`orders/${id}`).then(normalizeOrderResponse),
   orderEvents: (id: string) => portalRequest<unknown>(`orders/${id}/events`).then((result) => responseRows<Record<string, unknown>>(result)),
