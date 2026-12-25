@@ -120,4 +120,4 @@ MP04.6 can begin independently at source level. Its final certification must sti
 
 ## N. Git delivery
 
-Initial branch was `Ayan`, at `a622ee4` and aligned with `origin/Ayan`. No commit or push is recorded in this report until the final review and delivery step. User-provided roadmap remains untracked and must not be staged.
+Initial branch was `Ayan`, at `a622ee4` and aligned with `origin/Ayan`. The reviewed MP04.5 source, tests, API contracts, report, capability gaps, and verification-register update were committed as `7fca81b` (`fix(mp04): harden VM lifecycle and finance contracts`). The user-provided roadmap remains untracked and was not staged. Push status is recorded in the final delivery report.
