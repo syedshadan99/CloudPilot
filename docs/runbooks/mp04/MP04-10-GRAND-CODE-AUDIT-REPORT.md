@@ -122,4 +122,4 @@ The project owner’s staged browser plan is [MP04-10-OWNER-MANUAL-BROWSER-ACCEP
 
 ## P. Git and rollback
 
-No commit or push has been performed. Existing package/lockfile changes and roadmap remain untouched. MP04.10 changes are limited to C25 activity navigation, its rendered regression test and MP04.10 reports/register. If the C25 correction needs rollback, revert only the `payment` mapping and matching test; no data migration or infrastructure rollback exists.
+The source, test and audit deliverables were committed on `Ayan` as `62f78a2`; a follow-up documentation/register commit records final delivery evidence. Push is performed only to `origin/Ayan`. Existing package/lockfile changes and the supplied untracked roadmap remain untouched and unstaged. If the C25 correction needs rollback, revert only the `payment` mapping and matching test; no data migration or infrastructure rollback exists. The integration-test safety guard should remain in place even if the C25 navigation correction is reverted.

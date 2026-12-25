@@ -78,3 +78,4 @@ The historical entries above are preserved. Current evidence supersedes only the
 - **Coverage:** C01–C25 API/source contracts represented. Rendered React component behavior exists for 4/25 (C10, C14, C24, C25); remaining 21 are open.
 - **Open:** CG-05B/05D policy blocker; CG-06A producer coverage beyond provisioning; all isolated DB, HTTP/CSRF, concurrency, worker, provider/customer browser and optional topology tests.
 - **Status:** PARTIAL. Gate A PARTIAL; Gate B DEFERRED — NOT CERTIFIED.
+- **Git delivery:** MP04.10 implementation commit `62f78a2` is on `Ayan`; the final delivery-status documentation is being committed separately. Push target is only `origin/Ayan`.
