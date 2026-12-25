@@ -1,22 +1,7 @@
-import {
-  BadRequestException,
-  ForbiddenException,
-  Injectable,
-  Logger,
-  NotFoundException,
-} from "@nestjs/common";
-import {
-  SupportRepository,
-  type SupportTicketRow,
-  type SupportTicketMessageRow,
-} from "./support.repository.js";
-import {
-  CreateTicketDto,
-  AddTicketMessageDto,
-  UpdateTicketStatusDto,
-  AssignTicketDto,
-  TicketStatus,
-} from "./dto/support-ticket.dto.js";
+import { ForbiddenException, Injectable, Logger } from "@nestjs/common";
+import type { AuthenticatedPrincipal } from "../../common/auth/authenticated-principal.js";
+import { SupportRepository } from "./support.repository.js";
+import type { AddTicketMessageDto, AssignTicketDto, CreateTicketDto, SupportTicketQueryDto, UpdateTicketStatusDto } from "./dto/support-ticket.dto.js";
 
 @Injectable()
 export class SupportService {
@@ -24,131 +9,59 @@ export class SupportService {
 
   constructor(private readonly repo: SupportRepository) {}
 
-  async createTicket(dto: CreateTicketDto): Promise<SupportTicketRow> {
-    const ticket = await this.repo.createTicket(dto);
-    this.logger.log(`Ticket ${ticket.id} created by customer ${dto.customerId}: "${ticket.subject}"`);
-    return ticket;
+  async createTicket(user: AuthenticatedPrincipal, dto: CreateTicketDto) {
+    if (user.role !== "customer") throw new ForbiddenException("Customer role required to create a support ticket");
+    const ticket = await this.repo.createTicket(user.userId, dto);
+    this.logger.log(`Support ticket ${ticket.id} created for authenticated customer ${user.userId}`);
+    return this.publicTicket(ticket, false);
   }
 
-  async getTicket(
-    id: string,
-    actorId: string,
-    role = "CUSTOMER",
-  ): Promise<{ ticket: SupportTicketRow; messages: SupportTicketMessageRow[] }> {
-    const ticket = await this.repo.findById(id);
-    if (!ticket) {
-      throw new NotFoundException(`Support ticket ${id} not found`);
-    }
-
-    // Customer can only view their own tickets
-    if (role.toUpperCase() === "CUSTOMER" && ticket.customer_id !== actorId) {
-      throw new ForbiddenException("You do not have access to this support ticket");
-    }
-
-    const messages = await this.repo.listMessages(id);
-    return { ticket, messages };
+  async listTickets(user: AuthenticatedPrincipal, filters: SupportTicketQueryDto = {}) {
+    const rows = user.role === "customer"
+      ? await this.repo.listByCustomer(user.userId, filters)
+      : await this.repo.listForProvider(user, filters);
+    return rows.map((row) => this.publicTicket(row, user.role !== "customer"));
   }
 
-  async listTickets(
-    actorId: string,
-    role = "CUSTOMER",
-    filters?: { status?: string; assignedTo?: string; priority?: string },
-  ): Promise<SupportTicketRow[]> {
-    if (role.toUpperCase() === "CUSTOMER") {
-      return this.repo.listByCustomer(actorId);
-    }
-
-    if (role.toUpperCase() === "PROVIDER") {
-      return this.repo.listAll(filters);
-    }
-
-    throw new ForbiddenException("Invalid role for listing support tickets");
+  async getTicket(user: AuthenticatedPrincipal, id: string) {
+    const result = await this.repo.getThread(id, user);
+    return {
+      ticket: this.publicTicket(result.ticket, user.role !== "customer"),
+      messages: result.messages.map((item) => ({
+        id: item.id, ticketId: item.ticket_id, senderId: item.sender_id, senderRole: item.sender_role,
+        visibility: item.visibility, message: item.message, createdAt: item.created_at,
+      })),
+    };
   }
 
-  async addMessage(
-    id: string,
-    dto: AddTicketMessageDto,
-  ): Promise<SupportTicketMessageRow> {
-    const ticket = await this.repo.findById(id);
-    if (!ticket) {
-      throw new NotFoundException(`Support ticket ${id} not found`);
-    }
-
-    if (
-      dto.senderRole.toUpperCase() === "CUSTOMER" &&
-      ticket.customer_id !== dto.senderId
-    ) {
-      throw new ForbiddenException("You cannot reply to a ticket you do not own");
-    }
-
-    if (ticket.status === TicketStatus.CLOSED) {
-      throw new BadRequestException("Cannot reply to a closed ticket");
-    }
-
-    const message = await this.repo.addMessage({
-      ticketId: id,
-      senderId: dto.senderId,
-      senderRole: dto.senderRole.toUpperCase(),
-      message: dto.message,
-    });
-
-    // Auto-transition to IN_PROGRESS if customer replies while waiting
-    if (
-      dto.senderRole.toUpperCase() === "CUSTOMER" &&
-      ticket.status === TicketStatus.WAITING_ON_CUSTOMER
-    ) {
-      await this.repo.updateStatus(id, TicketStatus.IN_PROGRESS);
-    }
-
-    return message;
+  async addMessage(user: AuthenticatedPrincipal, id: string, dto: AddTicketMessageDto) {
+    const message = await this.repo.addMessage(id, user, dto.message);
+    this.logger.log(`Support ticket ${id} received a reply from authenticated ${user.role} ${user.userId}`);
+    return { id: message.id, ticketId: message.ticket_id, senderId: message.sender_id, senderRole: message.sender_role, visibility: message.visibility, message: message.message, createdAt: message.created_at };
   }
 
-  async updateStatus(
-    id: string,
-    dto: UpdateTicketStatusDto,
-  ): Promise<SupportTicketRow> {
-    const ticket = await this.repo.findById(id);
-    if (!ticket) {
-      throw new NotFoundException(`Support ticket ${id} not found`);
-    }
-
-    const isCustomer = dto.actorRole.toUpperCase() === "CUSTOMER";
-    const isProvider = dto.actorRole.toUpperCase() === "PROVIDER";
-
-    if (!isCustomer && !isProvider) {
-      throw new ForbiddenException("Unauthorized actor role");
-    }
-
-    if (isCustomer) {
-      if (ticket.customer_id !== dto.actorId) {
-        throw new ForbiddenException("You do not own this ticket");
-      }
-      // Customers may only close their tickets
-      if (dto.status !== TicketStatus.CLOSED) {
-        throw new ForbiddenException("Customers can only close their support tickets");
-      }
-    }
-
-    const updated = await this.repo.updateStatus(
-      id,
-      dto.status,
-      dto.resolutionNotes,
-    );
-    this.logger.log(`Ticket ${id} status changed to ${dto.status} by ${dto.actorId}`);
-    return updated!;
+  async updateStatus(user: AuthenticatedPrincipal, id: string, dto: UpdateTicketStatusDto) {
+    const ticket = await this.repo.updateStatus(id, user, dto.status, dto.resolutionNotes);
+    this.logger.log(`Support ticket ${id} status changed to ${dto.status} by authenticated ${user.role} ${user.userId}`);
+    return this.publicTicket(ticket, user.role !== "customer");
   }
 
-  async assignTicket(
-    id: string,
-    dto: AssignTicketDto,
-  ): Promise<SupportTicketRow> {
-    const ticket = await this.repo.findById(id);
-    if (!ticket) {
-      throw new NotFoundException(`Support ticket ${id} not found`);
-    }
+  async assignTicket(user: AuthenticatedPrincipal, id: string, dto: AssignTicketDto) {
+    const ticket = await this.repo.assignTicket(id, user, dto.assignedTo);
+    this.logger.log(`Support ticket ${id} assigned by authenticated provider administrator ${user.userId}`);
+    return this.publicTicket(ticket, true);
+  }
 
-    const updated = await this.repo.assignTicket(id, dto.assignedTo);
-    this.logger.log(`Ticket ${id} assigned to ${dto.assignedTo} by provider ${dto.providerId}`);
-    return updated!;
+  private publicTicket(ticket: { id: string; customer_id: string; subject: string; description: string; priority: string; status: string; assigned_to: string | null; resolution_notes: string | null; created_at: Date; updated_at: Date }, providerView: boolean) {
+    return {
+      id: ticket.id,
+      subject: ticket.subject,
+      description: ticket.description,
+      priority: ticket.priority,
+      status: ticket.status,
+      ...(providerView ? { customerId: ticket.customer_id, assignedTo: ticket.assigned_to, resolutionNotes: ticket.resolution_notes } : {}),
+      createdAt: ticket.created_at,
+      updatedAt: ticket.updated_at,
+    };
   }
 }

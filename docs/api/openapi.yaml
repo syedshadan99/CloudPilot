@@ -1403,7 +1403,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/OnboardingProgressResponse"
+                $ref: "#/components/schemas/JsonObject"
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
@@ -1428,7 +1428,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/OnboardingProgressResponse"
+                $ref: "#/components/schemas/JsonObject"
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
@@ -1462,7 +1462,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/OnboardingProgressResponse"
+                $ref: "#/components/schemas/JsonObject"
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
@@ -7637,37 +7637,43 @@ paths:
       operationId: SupportController_listTickets
       summary: GET /api/v1/support/tickets
       description: Implemented by apps/api/src/modules/support/support.controller.ts (SupportController.listTickets).
+      x-cloudpilot-roles:
+        - customer
+        - provider_admin
+        - provider_staff
       security:
         - cookieSession: []
       parameters:
-        - name: actorId
-          in: query
-          required: true
-          schema:
-            type: string
-        - name: role
-          in: query
-          schema:
-            type: string
         - name: status
           in: query
+          required: false
           schema:
             type: string
-        - name: assignedTo
-          in: query
-          schema:
-            type: string
+            enum:
+              - OPEN
+              - IN_PROGRESS
+              - WAITING_ON_CUSTOMER
+              - RESOLVED
+              - CLOSED
         - name: priority
           in: query
+          required: false
           schema:
             type: string
+            enum:
+              - LOW
+              - MEDIUM
+              - HIGH
+              - URGENT
       responses:
         "200":
           description: Successful response
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/JsonObject"
+                type: array
+                items:
+                  $ref: "#/components/schemas/SupportTicket"
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
@@ -7680,30 +7686,11 @@ paths:
       operationId: SupportController_createTicket
       summary: POST /api/v1/support/tickets
       description: Implemented by apps/api/src/modules/support/support.controller.ts (SupportController.createTicket).
+      x-cloudpilot-roles:
+        - customer
       security:
         - cookieSession: []
       parameters:
-        - name: actorId
-          in: query
-          required: false
-          schema:
-            type: string
-        - name: role
-          in: query
-          schema:
-            type: string
-        - name: status
-          in: query
-          schema:
-            type: string
-        - name: assignedTo
-          in: query
-          schema:
-            type: string
-        - name: priority
-          in: query
-          schema:
-            type: string
         - $ref: "#/components/parameters/CsrfToken"
       responses:
         "201":
@@ -7711,7 +7698,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/JsonObject"
+                $ref: "#/components/schemas/SupportTicket"
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
@@ -7733,6 +7720,10 @@ paths:
       operationId: SupportController_getTicket
       summary: GET /api/v1/support/tickets/{id}
       description: Implemented by apps/api/src/modules/support/support.controller.ts (SupportController.getTicket).
+      x-cloudpilot-roles:
+        - customer
+        - provider_admin
+        - provider_staff
       security:
         - cookieSession: []
       parameters:
@@ -7742,34 +7733,13 @@ paths:
           schema:
             type: string
             format: uuid
-        - name: actorId
-          in: query
-          required: false
-          schema:
-            type: string
-        - name: role
-          in: query
-          schema:
-            type: string
-        - name: status
-          in: query
-          schema:
-            type: string
-        - name: assignedTo
-          in: query
-          schema:
-            type: string
-        - name: priority
-          in: query
-          schema:
-            type: string
       responses:
         "200":
           description: Successful response
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/JsonObject"
+                $ref: "#/components/schemas/SupportThread"
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
@@ -7785,6 +7755,8 @@ paths:
       operationId: SupportController_assignTicket
       summary: PATCH /api/v1/support/tickets/{id}/assign
       description: Implemented by apps/api/src/modules/support/support.controller.ts (SupportController.assignTicket).
+      x-cloudpilot-roles:
+        - provider_admin
       security:
         - cookieSession: []
       parameters:
@@ -7794,27 +7766,6 @@ paths:
           schema:
             type: string
             format: uuid
-        - name: actorId
-          in: query
-          required: false
-          schema:
-            type: string
-        - name: role
-          in: query
-          schema:
-            type: string
-        - name: status
-          in: query
-          schema:
-            type: string
-        - name: assignedTo
-          in: query
-          schema:
-            type: string
-        - name: priority
-          in: query
-          schema:
-            type: string
         - $ref: "#/components/parameters/CsrfToken"
       responses:
         "200":
@@ -7822,7 +7773,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/JsonObject"
+                $ref: "#/components/schemas/SupportTicket"
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
@@ -7846,6 +7797,10 @@ paths:
       operationId: SupportController_addMessage
       summary: POST /api/v1/support/tickets/{id}/messages
       description: Implemented by apps/api/src/modules/support/support.controller.ts (SupportController.addMessage).
+      x-cloudpilot-roles:
+        - customer
+        - provider_admin
+        - provider_staff
       security:
         - cookieSession: []
       parameters:
@@ -7855,27 +7810,6 @@ paths:
           schema:
             type: string
             format: uuid
-        - name: actorId
-          in: query
-          required: false
-          schema:
-            type: string
-        - name: role
-          in: query
-          schema:
-            type: string
-        - name: status
-          in: query
-          schema:
-            type: string
-        - name: assignedTo
-          in: query
-          schema:
-            type: string
-        - name: priority
-          in: query
-          schema:
-            type: string
         - $ref: "#/components/parameters/CsrfToken"
       responses:
         "201":
@@ -7883,7 +7817,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/JsonObject"
+                $ref: "#/components/schemas/SupportMessage"
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
@@ -7907,6 +7841,10 @@ paths:
       operationId: SupportController_updateStatus
       summary: PATCH /api/v1/support/tickets/{id}/status
       description: Implemented by apps/api/src/modules/support/support.controller.ts (SupportController.updateStatus).
+      x-cloudpilot-roles:
+        - customer
+        - provider_admin
+        - provider_staff
       security:
         - cookieSession: []
       parameters:
@@ -7916,27 +7854,6 @@ paths:
           schema:
             type: string
             format: uuid
-        - name: actorId
-          in: query
-          required: false
-          schema:
-            type: string
-        - name: role
-          in: query
-          schema:
-            type: string
-        - name: status
-          in: query
-          schema:
-            type: string
-        - name: assignedTo
-          in: query
-          schema:
-            type: string
-        - name: priority
-          in: query
-          schema:
-            type: string
         - $ref: "#/components/parameters/CsrfToken"
       responses:
         "200":
@@ -7944,7 +7861,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/JsonObject"
+                $ref: "#/components/schemas/SupportTicket"
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
@@ -9113,37 +9030,6 @@ components:
             - PKR
         skip:
           type: boolean
-        expectedConcurrencyToken:
-          type: string
-          maxLength: 80
-          description: Optional exact server token from the latest onboarding response. A stale token conflicts unless the request is an identical retry.
-    OnboardingProgressResponse:
-      type: object
-      additionalProperties: false
-      required: [currentStep, status, responses, completedAt, updatedAt, concurrencyToken]
-      properties:
-        currentStep:
-          type: string
-          enum: [welcome, workload, duration, billing, expertise, recommendation, complete]
-        status:
-          type: string
-          enum: [not_started, in_progress, completed, skipped]
-        responses:
-          type: object
-          additionalProperties:
-            oneOf:
-              - type: string
-              - type: integer
-        completedAt:
-          type: string
-          format: date-time
-          nullable: true
-        updatedAt:
-          type: string
-          format: date-time
-        concurrencyToken:
-          type: string
-          description: Opaque exact-precision token for the next PATCH.
     CreateSessionRequest:
       type: object
       additionalProperties: false
@@ -9690,12 +9576,14 @@ components:
       type: object
       additionalProperties: false
       properties:
-        customerId:
-          type: string
         subject:
           type: string
+          minLength: 1
+          maxLength: 200
         description:
           type: string
+          minLength: 1
+          maxLength: 10000
         priority:
           type: string
           enum:
@@ -9703,32 +9591,26 @@ components:
             - MEDIUM
             - HIGH
             - URGENT
+        relatedOrderId:
+          type: string
+          format: uuid
       required:
-        - customerId
         - subject
         - description
     AddTicketMessageRequest:
       type: object
       additionalProperties: false
       properties:
-        senderId:
-          type: string
-        senderRole:
-          type: string
         message:
           type: string
+          minLength: 1
+          maxLength: 10000
       required:
-        - senderId
-        - senderRole
         - message
     UpdateTicketStatusRequest:
       type: object
       additionalProperties: false
       properties:
-        actorId:
-          type: string
-        actorRole:
-          type: string
         status:
           type: string
           enum:
@@ -9739,20 +9621,17 @@ components:
             - CLOSED
         resolutionNotes:
           type: string
+          maxLength: 2000
       required:
-        - actorId
-        - actorRole
         - status
     AssignTicketRequest:
       type: object
       additionalProperties: false
       properties:
-        providerId:
-          type: string
         assignedTo:
           type: string
+          format: uuid
       required:
-        - providerId
         - assignedTo
     CreateUpgradeRequest:
       type: object
@@ -9816,3 +9695,102 @@ components:
       items:
         type: object
         additionalProperties: true
+    SupportTicket:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        subject:
+          type: string
+        description:
+          type: string
+        priority:
+          type: string
+          enum:
+            - LOW
+            - MEDIUM
+            - HIGH
+            - URGENT
+        status:
+          type: string
+          enum:
+            - OPEN
+            - IN_PROGRESS
+            - WAITING_ON_CUSTOMER
+            - RESOLVED
+            - CLOSED
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        customerId:
+          type: string
+          format: uuid
+        assignedTo:
+          type: string
+          format: uuid
+          nullable: true
+        resolutionNotes:
+          type: string
+          nullable: true
+      required:
+        - id
+        - subject
+        - description
+        - priority
+        - status
+        - createdAt
+        - updatedAt
+    SupportMessage:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        ticketId:
+          type: string
+          format: uuid
+        senderId:
+          type: string
+          format: uuid
+        senderRole:
+          type: string
+          enum:
+            - CUSTOMER
+            - PROVIDER
+        visibility:
+          type: string
+          enum:
+            - customer
+            - internal
+        message:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - ticketId
+        - senderId
+        - senderRole
+        - visibility
+        - message
+        - createdAt
+    SupportThread:
+      type: object
+      additionalProperties: false
+      properties:
+        ticket:
+          $ref: "#/components/schemas/SupportTicket"
+        messages:
+          type: array
+          items:
+            $ref: "#/components/schemas/SupportMessage"
+      required:
+        - ticket
+        - messages

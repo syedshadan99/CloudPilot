@@ -10,7 +10,9 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { NotificationsService } from "../../dist/modules/notifications/notifications.service.js";
 import { SupportService } from "../../dist/modules/support/support.service.js";
-import { TicketStatus, TicketPriority } from "../../dist/modules/support/dto/support-ticket.dto.js";
+import { plainToInstance } from "class-transformer";
+import { validate } from "class-validator";
+import { TicketStatus, TicketPriority, CreateTicketDto, AddTicketMessageDto, UpdateTicketStatusDto, AssignTicketDto, SupportTicketQueryDto } from "../../dist/modules/support/dto/support-ticket.dto.js";
 import { AuditService } from "../../dist/modules/audit/audit.service.js";
 import { AuditRepository } from "../../dist/modules/audit/audit.repository.js";
 
@@ -160,187 +162,70 @@ describe("NotificationsService — Ownership and Scoped Visibility", () => {
 
 // ── 2. Support Tickets — Ownership & Access Controls ─────────────────────────
 
-describe("SupportService — Strict Ownership and Access Controls", () => {
+describe("SupportService — session-bound identity and safe contracts", () => {
+  const customer = { userId: "customer-a", sessionId: "session-a", email: "a@example.test", fullName: "Customer A", role: "customer", status: "active" };
+  const providerAdmin = { userId: "provider-a", sessionId: "session-p", email: "p@example.test", fullName: "Provider A", role: "provider_admin", status: "active" };
   function createMockSupportRepo() {
-    const tickets = [];
-    const messages = [];
-
+    const calls = [];
+    const ticket = { id: "ticket-a", customer_id: customer.userId, subject: "Help", description: "Issue details", priority: TicketPriority.MEDIUM, status: TicketStatus.OPEN, assigned_to: null, resolution_notes: null, created_at: new Date(), updated_at: new Date() };
     return {
-      tickets,
-      messages,
-      createTicket: async (params) => {
-        const item = {
-          id: "ticket-" + (tickets.length + 1),
-          customer_id: params.customerId,
-          subject: params.subject,
-          description: params.description,
-          priority: params.priority || TicketPriority.MEDIUM,
-          status: TicketStatus.OPEN,
-          assigned_to: null,
-          resolution_notes: null,
-          created_at: new Date(),
-          updated_at: new Date(),
-        };
-        tickets.push(item);
-        return { ...item };
-      },
-      findById: async (id) => tickets.find((t) => t.id === id) || null,
-      listByCustomer: async (customerId) =>
-        tickets.filter((t) => t.customer_id === customerId),
-      listAll: async (filters) =>
-        tickets.filter(
-          (t) =>
-            (!filters?.status || t.status === filters.status) &&
-            (!filters?.assignedTo || t.assigned_to === filters.assignedTo),
-        ),
-      updateStatus: async (id, status, notes) => {
-        const item = tickets.find((t) => t.id === id);
-        if (item) {
-          item.status = status;
-          if (notes) item.resolution_notes = notes;
-          item.updated_at = new Date();
-          return { ...item };
-        }
-        return null;
-      },
-      assignTicket: async (id, assignedTo) => {
-        const item = tickets.find((t) => t.id === id);
-        if (item) {
-          item.assigned_to = assignedTo;
-          item.updated_at = new Date();
-          return { ...item };
-        }
-        return null;
-      },
-      addMessage: async (params) => {
-        const msg = {
-          id: "msg-" + (messages.length + 1),
-          ticket_id: params.ticketId,
-          sender_id: params.senderId,
-          sender_role: params.senderRole,
-          message: params.message,
-          created_at: new Date(),
-        };
-        messages.push(msg);
-        return { ...msg };
-      },
-      listMessages: async (ticketId) =>
-        messages.filter((m) => m.ticket_id === ticketId),
+      calls,
+      createTicket: async (customerId, input) => { calls.push(["create", customerId, input]); return { ...ticket, customer_id: customerId, subject: input.subject, description: input.description, priority: input.priority ?? TicketPriority.MEDIUM }; },
+      listByCustomer: async (userId) => { calls.push(["list-customer", userId]); return [{ ...ticket, customer_id: userId }]; },
+      listForProvider: async (user, filters) => { calls.push(["list-provider", user, filters]); return []; },
+      getThread: async (id, user) => { calls.push(["thread", id, user]); return { ticket, messages: [] }; },
+      addMessage: async (id, user, message) => { calls.push(["reply", id, user, message]); return { id: "message-a", ticket_id: id, sender_id: user.userId, sender_role: user.role === "customer" ? "CUSTOMER" : "PROVIDER", visibility: "customer", message, created_at: new Date() }; },
+      updateStatus: async (id, user, status) => { calls.push(["status", id, user, status]); return { ...ticket, status }; },
+      assignTicket: async (id, user, assignedTo) => { calls.push(["assign", id, user, assignedTo]); return { ...ticket, assigned_to: assignedTo }; },
     };
   }
 
-  it("allows a customer to create a support ticket and view own thread", async () => {
-    const repo = createMockSupportRepo();
-    const service = new SupportService(repo);
-
-    const ticket = await service.createTicket({
-      customerId: "cust-alice",
-      subject: "SSH connection timeout",
-      description: "Cannot connect to port 22 on VM sim-vm-001",
-      priority: TicketPriority.HIGH,
-    });
-
-    assert.equal(ticket.status, TicketStatus.OPEN);
-    assert.equal(ticket.customer_id, "cust-alice");
-
-    const retrieved = await service.getTicket(ticket.id, "cust-alice", "CUSTOMER");
-    assert.equal(retrieved.ticket.subject, "SSH connection timeout");
-    assert.deepEqual(retrieved.messages, []);
+  it("binds creation and listing to the authenticated principal and returns the UI contract", async () => {
+    const repo = createMockSupportRepo(); const service = new SupportService(repo);
+    const created = await service.createTicket(customer, { subject: "Help", description: "Issue details", priority: TicketPriority.HIGH });
+    assert.equal(repo.calls[0][1], customer.userId);
+    assert.equal(created.status, TicketStatus.OPEN);
+    assert.equal(created.subject, "Help");
+    assert.equal("customerId" in created, false);
+    const listed = await service.listTickets(customer);
+    assert.equal(repo.calls[1][1], customer.userId);
+    assert.equal(listed[0].id, "ticket-a");
   });
 
-  it("blocks a customer from viewing another customer's ticket (IDOR guard)", async () => {
-    const repo = createMockSupportRepo();
-    const service = new SupportService(repo);
-
-    const ticket = await service.createTicket({
-      customerId: "cust-alice",
-      subject: "Billing inquiry",
-      description: "Question about invoice amount",
-    });
-
-    await assert.rejects(
-      () => service.getTicket(ticket.id, "cust-bob", "CUSTOMER"),
-      /You do not have access to this support ticket/,
-    );
+  it("uses authenticated role and identity for replies, status changes and provider actions", async () => {
+    const repo = createMockSupportRepo(); const service = new SupportService(repo);
+    await service.addMessage(customer, "ticket-a", { message: "Still need help" });
+    await service.updateStatus(customer, "ticket-a", { status: TicketStatus.CLOSED });
+    await service.listTickets(providerAdmin);
+    await service.assignTicket(providerAdmin, "ticket-a", { assignedTo: "provider-a" });
+    assert.equal(repo.calls[0][2], customer);
+    assert.equal(repo.calls[0][3], "Still need help");
+    assert.equal(repo.calls[1][2], customer);
+    assert.equal(repo.calls[2][1], providerAdmin);
+    assert.equal(repo.calls[3][2], providerAdmin);
   });
 
-  it("blocks customer from replying to another customer's ticket", async () => {
-    const repo = createMockSupportRepo();
-    const service = new SupportService(repo);
-
-    const ticket = await service.createTicket({
-      customerId: "cust-alice",
-      subject: "Issue",
-      description: "Desc",
-    });
-
-    await assert.rejects(
-      () =>
-        service.addMessage(ticket.id, {
-          senderId: "cust-bob",
-          senderRole: "CUSTOMER",
-          message: "Malicious reply",
-        }),
-      /You cannot reply to a ticket you do not own/,
-    );
+  it("rejects caller-controlled identity and role fields under strict DTO validation", async () => {
+    const cases = [
+      [CreateTicketDto, { subject: "x", description: "y", customerId: "customer-b" }],
+      [AddTicketMessageDto, { message: "reply", senderId: "customer-b", senderRole: "PROVIDER" }],
+      [UpdateTicketStatusDto, { status: TicketStatus.CLOSED, actorId: "customer-b", actorRole: "PROVIDER" }],
+      [AssignTicketDto, { assignedTo: "00000000-0000-4000-8000-000000000001", providerId: "attacker" }],
+      [SupportTicketQueryDto, { actorId: "customer-b", role: "PROVIDER" }],
+    ];
+    for (const [Dto, body] of cases) {
+      const errors = await validate(plainToInstance(Dto, body), { whitelist: true, forbidNonWhitelisted: true });
+      assert.ok(errors.length > 0, `Expected strict validation to reject ${Dto.name} spoof fields`);
+    }
   });
 
-  it("allows provider to list all tickets, assign staff, and update status", async () => {
-    const repo = createMockSupportRepo();
-    const service = new SupportService(repo);
-
-    const ticket = await service.createTicket({
-      customerId: "cust-alice",
-      subject: "Server issue",
-      description: "Need help",
-    });
-
-    // Provider lists all
-    const all = await service.listTickets("provider-admin", "PROVIDER");
-    assert.equal(all.length, 1);
-
-    // Provider assigns ticket
-    const assigned = await service.assignTicket(ticket.id, {
-      providerId: "provider-admin",
-      assignedTo: "staff-engineer-1",
-    });
-    assert.equal(assigned.assigned_to, "staff-engineer-1");
-
-    // Provider resolves ticket
-    const resolved = await service.updateStatus(ticket.id, {
-      actorId: "provider-admin",
-      actorRole: "PROVIDER",
-      status: TicketStatus.RESOLVED,
-      resolutionNotes: "Fixed network routing rule",
-    });
-    assert.equal(resolved.status, TicketStatus.RESOLVED);
-    assert.equal(resolved.resolution_notes, "Fixed network routing rule");
-  });
-
-  it("blocks customer from arbitrarily assigning tickets or changing status to RESOLVED", async () => {
-    const repo = createMockSupportRepo();
-    const service = new SupportService(repo);
-
-    const ticket = await service.createTicket({
-      customerId: "cust-alice",
-      subject: "Issue",
-      description: "Desc",
-    });
-
-    await assert.rejects(
-      () =>
-        service.updateStatus(ticket.id, {
-          actorId: "cust-alice",
-          actorRole: "CUSTOMER",
-          status: TicketStatus.RESOLVED,
-        }),
-      /Customers can only close their support tickets/,
-    );
+  it("rejects blank and oversized ticket content through DTO constraints", async () => {
+    const blank = await validate(plainToInstance(CreateTicketDto, { subject: "   ", description: "  " }));
+    const oversized = await validate(plainToInstance(CreateTicketDto, { subject: "x".repeat(201), description: "x" }));
+    assert.ok(blank.length > 0);
+    assert.ok(oversized.length > 0);
   });
 });
-
-// ── 3. Audit Logs — Immutability and Scoped Visibility ───────────────────────
-
 describe("AuditService & Repository — Immutability and Scoped Visibility", () => {
   function createMockAuditRepo() {
     const logs = [];

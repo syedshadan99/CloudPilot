@@ -74,8 +74,9 @@ export const portalApi = {
   unreadCount: (userId: string) => portalRequest<{ unreadCount?: number; count?: number }>(`notifications/unread-count${queryString({ userId })}`),
   markNotificationRead: (id: string, userId: string) => portalRequest<Notification>(`notifications/${id}/read`, { method: "PATCH", body: { userId } }),
   markAllNotificationsRead: (userId: string) => portalRequest<Record<string, unknown>>("notifications/read-all", { method: "PATCH", body: { userId } }),
-  tickets: (userId: string) => portalRequest<Ticket[]>(`support/tickets${queryString({ actorId: userId, role: "CUSTOMER" })}`),
-  ticket: (id: string, userId: string) => portalRequest<{ ticket: Ticket; messages: Record<string, unknown>[] }>(`support/tickets/${id}${queryString({ actorId: userId, role: "CUSTOMER" })}`),
-  createTicket: (body: { customerId: string; subject: string; description: string; priority?: string }) => portalRequest<Ticket>("support/tickets", { method: "POST", body }),
-  ticketMessage: (id: string, body: { senderId: string; senderRole: string; message: string }) => portalRequest<Record<string, unknown>>(`support/tickets/${id}/messages`, { method: "POST", body }),
+  tickets: () => portalRequest<Ticket[]>("support/tickets"),
+  ticket: (id: string) => portalRequest<{ ticket: Ticket; messages: Record<string, unknown>[] }>(`support/tickets/${id}`),
+  createTicket: (body: { subject: string; description: string; priority?: string; relatedOrderId?: string }) => portalRequest<Ticket>("support/tickets", { method: "POST", body }),
+  ticketMessage: (id: string, message: string) => portalRequest<Record<string, unknown>>(`support/tickets/${id}/messages`, { method: "POST", body: { message } }),
+  closeTicket: (id: string) => portalRequest<Ticket>(`support/tickets/${id}/status`, { method: "PATCH", body: { status: "CLOSED" } }),
 };

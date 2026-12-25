@@ -1,12 +1,30 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { PortalIcon } from '../../../components/workspace/PortalVisuals';
 import { ProviderButton, ProviderPage, ProviderPanel, ProviderState, providerDate, providerText, useProviderScope } from '../ProviderShell';
 import { providerApi, pageCount, type JsonRecord, type Page } from '../api/provider';
 import { useAuth } from '../../auth/context/AuthProvider';
 
 export function ProviderSupportPage() {
-  return <ProviderPage eyebrow="Governance / support" title="Support workspace" description="Customer assistance and operational follow-up."><ProviderPanel title="Organization-scoped support" icon="support"><div className="cp-provider-state"><PortalIcon name="security" size={32}/><strong>Secure support integration is pending</strong><p>The existing support API does not enforce organization ownership on provider ticket queries. The queue and reply actions are unavailable here until the backend can enforce that boundary. No unrelated customer tickets are loaded.</p><Link className="cp-provider-button cp-provider-button-secondary" to="/provider">Return to control center</Link></div></ProviderPanel></ProviderPage>;
+  const { id } = useParams();
+  const { account } = useAuth();
+  const [rows, setRows] = useState<JsonRecord[]>([]);
+  const [detail, setDetail] = useState<{ ticket: JsonRecord; messages: JsonRecord[] } | null>(null);
+  const [message, setMessage] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [revision, reload] = useState(0);
+  useEffect(() => {
+    let live = true; setLoading(true); setError("");
+    const request = id ? providerApi.supportTicket(id).then((value) => { if (live) setDetail(value); }) : providerApi.supportTickets().then((value) => { if (live) setRows(value); });
+    void request.catch((reason) => { if (live) setError(String(reason instanceof Error ? reason.message : reason)); }).finally(() => { if (live) setLoading(false); });
+    return () => { live = false; };
+  }, [id, revision]);
+  async function mutate(action: () => Promise<unknown>) { setBusy(true); setError(""); try { await action(); reload((value) => value + 1); } catch (reason) { setError(String(reason instanceof Error ? reason.message : reason)); } finally { setBusy(false); } }
+  return <ProviderPage eyebrow="Governance / support" title="Support workspace" description="Organization-linked cases and tickets assigned to your account.">
+    {id ? <ProviderPanel title="Ticket conversation" icon="support"><ProviderState loading={loading} error={error}><>{detail ? <><div className="cp-provider-list"><div><strong>{providerText(detail.ticket.subject, "Support ticket")}</strong><span>Status: {providerText(detail.ticket.status)} · Priority: {providerText(detail.ticket.priority)}</span><span>{providerText(detail.ticket.description, "No description")}</span><span>Customer: {providerText(detail.ticket.customerId)}</span></div></div><ul className="cp-provider-list">{detail.messages.map((item, index) => <li key={providerText(item.id, String(index))}><div><strong>{providerText(item.senderRole, "Message")}</strong><span>{providerText(item.message, "")}</span><small>{providerDate(item.createdAt)}</small></div></li>)}</ul><div className="cp-provider-actions"><ProviderButton kind="secondary" disabled={busy} onClick={() => void mutate(() => providerApi.updateSupportStatus(id, "IN_PROGRESS"))}>Mark in progress</ProviderButton><ProviderButton kind="secondary" disabled={busy} onClick={() => void mutate(() => providerApi.updateSupportStatus(id, "WAITING_ON_CUSTOMER"))}>Wait for customer</ProviderButton><ProviderButton disabled={busy} onClick={() => void mutate(() => providerApi.updateSupportStatus(id, "RESOLVED"))}>Resolve ticket</ProviderButton>{account?.role === "provider_admin" ? <ProviderButton kind="secondary" disabled={busy} onClick={() => void mutate(() => providerApi.assignSupportTicket(id, account.id))}>Assign to me</ProviderButton> : null}</div><form onSubmit={(event) => { event.preventDefault(); if (message.trim()) void mutate(async () => { await providerApi.supportReply(id, message); setMessage(""); }); }}><label className="cp-provider-field"><span>Public reply</span><textarea value={message} onChange={(event) => setMessage(event.target.value)} maxLength={10000} required /></label><ProviderButton disabled={busy || !message.trim()}>{busy ? "Sending…" : "Send reply"}</ProviderButton></form><Link className="cp-provider-button cp-provider-button-secondary" to="/provider/support">Back to support</Link></> : null}</></ProviderState></ProviderPanel> : <ProviderPanel title="Organization-linked support" icon="support"><ProviderState loading={loading} error={error} empty={!loading && !error && rows.length === 0}><div className="cp-provider-table-wrap"><table className="cp-provider-table"><thead><tr><th>Subject</th><th>Status</th><th>Priority</th><th>Updated</th><th /></tr></thead><tbody>{rows.map((row) => <tr key={providerText(row.id)}><td>{providerText(row.subject)}</td><td>{providerText(row.status)}</td><td>{providerText(row.priority)}</td><td>{providerDate(row.updatedAt)}</td><td><Link className="cp-provider-button cp-provider-button-secondary" to={`/provider/support/${providerText(row.id)}`}>Open</Link></td></tr>)}</tbody></table></div></ProviderState></ProviderPanel>}
+  </ProviderPage>;
 }
 
 export function ProviderAuditPage() {
