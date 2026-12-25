@@ -34,4 +34,11 @@ export class UpdateOnboardingDto {
   @IsOptional()
   @IsBoolean()
   skip?: boolean;
+
+  // Optional for older clients. Current clients send this exact-precision
+  // server token so stale tabs cannot overwrite a newer saved answer.
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  expectedConcurrencyToken?: string;
 }

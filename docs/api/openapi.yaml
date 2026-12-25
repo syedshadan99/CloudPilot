@@ -1403,7 +1403,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/JsonObject"
+                $ref: "#/components/schemas/OnboardingProgressResponse"
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
@@ -1428,7 +1428,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/JsonObject"
+                $ref: "#/components/schemas/OnboardingProgressResponse"
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
@@ -1462,7 +1462,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/JsonObject"
+                $ref: "#/components/schemas/OnboardingProgressResponse"
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
@@ -9113,6 +9113,37 @@ components:
             - PKR
         skip:
           type: boolean
+        expectedConcurrencyToken:
+          type: string
+          maxLength: 80
+          description: Optional exact server token from the latest onboarding response. A stale token conflicts unless the request is an identical retry.
+    OnboardingProgressResponse:
+      type: object
+      additionalProperties: false
+      required: [currentStep, status, responses, completedAt, updatedAt, concurrencyToken]
+      properties:
+        currentStep:
+          type: string
+          enum: [welcome, workload, duration, billing, expertise, recommendation, complete]
+        status:
+          type: string
+          enum: [not_started, in_progress, completed, skipped]
+        responses:
+          type: object
+          additionalProperties:
+            oneOf:
+              - type: string
+              - type: integer
+        completedAt:
+          type: string
+          format: date-time
+          nullable: true
+        updatedAt:
+          type: string
+          format: date-time
+        concurrencyToken:
+          type: string
+          description: Opaque exact-precision token for the next PATCH.
     CreateSessionRequest:
       type: object
       additionalProperties: false

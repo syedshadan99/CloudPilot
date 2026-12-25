@@ -20,31 +20,43 @@ export class OnboardingService {
 
   async update(userId: string, dto: UpdateOnboardingDto) {
     await this.identity.assertActiveCustomer(userId);
-    const current = await this.repo.findByUserId(userId);
-    if (!current) throw new ConflictException("Onboarding record is missing");
-    if (current.status === "completed") {
-      throw new ConflictException("Completed onboarding cannot be changed");
-    }
+    const updated = await this.repo.updateProgress(userId, dto.expectedConcurrencyToken, (current) => {
+      if (current.status === "completed") {
+        throw new ConflictException("Completed onboarding cannot be changed");
+      }
 
-    const currentIndex = ONBOARDING_STEPS.indexOf(current.current_step as (typeof ONBOARDING_STEPS)[number]);
-    const nextStep = dto.currentStep ?? current.current_step;
-    const nextIndex = ONBOARDING_STEPS.indexOf(nextStep as (typeof ONBOARDING_STEPS)[number]);
-    if (nextIndex < 0 || nextStep === "complete" || nextIndex > currentIndex + 1) {
-      throw new BadRequestException("Onboarding can advance only one persisted step at a time");
-    }
+      const currentIndex = ONBOARDING_STEPS.indexOf(current.current_step as (typeof ONBOARDING_STEPS)[number]);
+      const nextStep = dto.currentStep ?? current.current_step;
+      const nextIndex = ONBOARDING_STEPS.indexOf(nextStep as (typeof ONBOARDING_STEPS)[number]);
+      if (nextIndex < 0 || nextStep === "complete" || nextIndex > currentIndex + 1) {
+        throw new BadRequestException("Onboarding can advance only one persisted step at a time");
+      }
+      if (!dto.expectedConcurrencyToken && nextIndex < currentIndex) {
+        throw new ConflictException("Reload onboarding before navigating backward");
+      }
 
-    const responses = { ...current.responses } as Record<string, string | number>;
-    if (dto.workloadType !== undefined) responses.workload = dto.workloadType;
-    if (dto.durationDays !== undefined) responses.duration_days = dto.durationDays;
-    if (dto.billingCycle !== undefined) responses.billing_cycle = dto.billingCycle;
-    if (dto.technicalLevel !== undefined) responses.technical_level = dto.technicalLevel;
-    if (dto.preferredCurrency !== undefined) responses.preferred_currency = dto.preferredCurrency;
+      const responses = { ...current.responses } as Record<string, string | number>;
+      const answerFields: Array<[keyof UpdateOnboardingDto, string]> = [
+        ["workloadType", "workload"],
+        ["durationDays", "duration_days"],
+        ["billingCycle", "billing_cycle"],
+        ["technicalLevel", "technical_level"],
+        ["preferredCurrency", "preferred_currency"],
+      ];
+      for (const [dtoField, responseKey] of answerFields) {
+        const value = dto[dtoField];
+        if (value === undefined) continue;
+        if (!dto.expectedConcurrencyToken && responses[responseKey] !== undefined && responses[responseKey] !== value) {
+          throw new ConflictException("Reload onboarding before changing a saved answer");
+        }
+        responses[responseKey] = value as string | number;
+      }
 
-    const status = dto.skip ? "skipped" : "in_progress";
-    const updated = await this.repo.updateProgress(userId, current.updated_at, {
-      currentStep: nextStep,
-      status,
-      responses,
+      return {
+        currentStep: nextStep,
+        status: dto.skip ? "skipped" : "in_progress",
+        responses,
+      };
     });
     return this.publicProgress(updated);
   }
@@ -65,6 +77,7 @@ export class OnboardingService {
       responses: progress.responses,
       completedAt: progress.completed_at,
       updatedAt: progress.updated_at,
+      concurrencyToken: progress.concurrency_token,
     };
   }
 }

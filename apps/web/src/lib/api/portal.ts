@@ -8,7 +8,7 @@ export type AccountProfile = {
     preferredCurrency?: string | null; billingEmail?: string | null; timezone?: string | null;
   } | null;
 };
-export type Onboarding = { currentStep: string; status: string; responses: Record<string, string | number>; completedAt: string | null; updatedAt: string };
+export type Onboarding = { currentStep: string; status: string; responses: Record<string, string | number>; completedAt: string | null; updatedAt: string; concurrencyToken: string };
 export type Template = {
   id: string; providerOrganizationId?: string; providerName?: string; name: string; slug?: string;
   description?: string | null; cpuCores: number; ramGb: number; storageGb: number; storageType?: string;

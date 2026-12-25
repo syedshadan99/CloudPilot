@@ -93,9 +93,13 @@ an active customer session. Persisted steps are `welcome`, `workload`,
 Informational explanation/example UI screens do not add database enum values.
 
 PATCH accepts partial fields `currentStep`, `workloadType`, `durationDays`,
-`billingCycle`, `technicalLevel`, `preferredCurrency`, and `skip`. Responses
-are stored only from this allowlist. The server rejects jumps over a persisted
-step, direct `complete`, unbounded JSON, and client-supplied completion times.
+`billingCycle`, `technicalLevel`, `preferredCurrency`, and `skip`, plus the
+optional `expectedConcurrencyToken` returned by the latest onboarding read or
+update. Current clients send this token to detect stale tabs. Older requests
+without it remain accepted for first-time values and forward progress; they
+cannot rewind a step or replace an existing saved answer. Responses are stored
+only from the answer allowlist. The server rejects jumps over a persisted step,
+direct `complete`, unbounded JSON, and client-supplied completion times.
 Completion requires workload, positive bounded duration, billing cycle, and
 technical level. Repeated completion returns the completed record.
 
