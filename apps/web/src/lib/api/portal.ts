@@ -69,6 +69,7 @@ const responseRows = <T,>(value: unknown): T[] => {
 
 export const portalApi = {
   account: () => portalRequest<AccountProfile>("users/me"),
+  activity: (page = 1, pageSize = 25) => portalRequest<Page<Record<string, unknown>>>(`users/me/activity${queryString({ page, pageSize })}`),
   onboarding: () => portalRequest<Onboarding>("onboarding"),
   updateOnboarding: (body: Record<string, unknown>) => portalRequest<Onboarding>("onboarding", { method: "PATCH", body }),
   completeOnboarding: () => portalRequest<Onboarding>("onboarding/complete", { method: "POST", body: {} }),
@@ -92,6 +93,7 @@ export const portalApi = {
   orders: (page = 1, pageSize = 25) => portalRequest<Page<Order>>(`orders${queryString(pageParams(page, pageSize))}`),
   order: (id: string) => portalRequest<Record<string, unknown>>(`orders/${id}`).then(normalizeOrderResponse),
   orderEvents: (id: string) => portalRequest<unknown>(`orders/${id}/events`).then((result) => responseRows<Record<string, unknown>>(result)),
+  orderProvisioning: (id: string) => portalRequest<{ orderId: string; provisioning: Record<string, unknown> | null; attempts: Record<string, unknown>[] }>(`orders/${id}/provisioning`),
   vms: () => portalRequest<Vm[]>("vms"),
   vm: (id: string) => portalRequest<{ vm: Vm; events: Record<string, unknown>[] }>(`vms/${id}`),
   vmAction: (id: string, action: "start" | "stop" | "restart" | "terminate") => portalRequest<Vm>(`vms/${id}/${action}`, { method: "POST", body: {} }),

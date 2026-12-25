@@ -45,6 +45,28 @@ export class VmsService {
     return this.applyAction(vmId, customerId, "TERMINATE");
   }
 
+  /** Complete simulated stop requests using a durable, state-conditional DB transition. */
+  async completePendingStops(limit = 25): Promise<number> {
+    return this.db.transaction(async (client) => {
+      const pending = await client.query<{ id: string }>(
+        `SELECT id FROM virtual_machines WHERE state = 'STOPPING'
+         ORDER BY updated_at ASC, id ASC LIMIT $1 FOR UPDATE SKIP LOCKED`,
+        [limit],
+      );
+      for (const row of pending.rows) {
+        await this.repo.updateStateInTransaction(client, row.id, "STOPPED", { stopped_at: new Date() });
+        await this.repo.recordSystemEventInTransaction(client, {
+          vmId: row.id,
+          fromState: "STOPPING",
+          toState: "STOPPED",
+          action: "STOP",
+          note: "Simulated stop completed by the system",
+        });
+      }
+      return pending.rows.length;
+    });
+  }
+
   // ── VM creation (called from provisioning when job reaches READY) ─────────
 
   /**

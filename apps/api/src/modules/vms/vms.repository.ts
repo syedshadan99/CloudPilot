@@ -23,7 +23,7 @@ export interface VmRow {
 export interface VmEventRow {
   id: string;
   vm_id: string;
-  actor_id: string;
+  actor_id: string | null;
   from_state: string;
   to_state: string;
   action: string;
@@ -63,6 +63,25 @@ export class VmsRepository {
       ],
     );
     return r.rows[0]!;
+  }
+
+  async createInTransaction(client: PoolClient, params: {
+    customerId: string; provisioningJobId: string; simulatedVmId: string; hostname: string;
+    ipAddress: string; vmConfig: Record<string, unknown>; name?: string;
+  }): Promise<VmRow> {
+    const result = await client.query<VmRow>(
+      `INSERT INTO virtual_machines
+         (customer_id, provisioning_job_id, state, simulated_vm_id, hostname, ip_address, vm_config, name, started_at)
+       VALUES ($1,$2,'RUNNING',$3,$4,$5,$6,$7,NOW())
+       ON CONFLICT (simulated_vm_id) DO NOTHING RETURNING *`,
+      [params.customerId, params.provisioningJobId, params.simulatedVmId, params.hostname, params.ipAddress, JSON.stringify(params.vmConfig), params.name ?? null],
+    );
+    if (result.rows[0]) return result.rows[0];
+    const existing = await client.query<VmRow>(
+      `SELECT * FROM virtual_machines WHERE provisioning_job_id = $1 FOR UPDATE`, [params.provisioningJobId],
+    );
+    if (!existing.rows[0]) throw new Error("Provisioning VM conflict did not resolve to the same job");
+    return existing.rows[0];
   }
 
   async findById(id: string): Promise<VmRow | undefined> {
@@ -146,6 +165,15 @@ export class VmsRepository {
     const r = await client.query<VmEventRow>(
       `INSERT INTO vm_state_events (vm_id, actor_id, from_state, to_state, action, note) VALUES ($1,$2,$3,$4,$5,$6) RETURNING *`,
       [params.vmId, params.actorId, params.fromState, params.toState, params.action, params.note ?? null],
+    );
+    return r.rows[0]!;
+  }
+
+  async recordSystemEventInTransaction(client: PoolClient, params: { vmId: string; fromState: string; toState: string; action: string; note?: string }): Promise<VmEventRow> {
+    const r = await client.query<VmEventRow>(
+      `INSERT INTO vm_state_events (vm_id, actor_id, from_state, to_state, action, note)
+       VALUES ($1, NULL, $2, $3, $4, $5) RETURNING *`,
+      [params.vmId, params.fromState, params.toState, params.action, params.note ?? null],
     );
     return r.rows[0]!;
   }

@@ -41,3 +41,21 @@ describe("session-scoped notification API", () => {
     expect(init?.headers).toMatchObject({ "X-CSRF-Token": "test-csrf" });
   });
 });
+
+describe("MP04.7 customer-owned read APIs", () => {
+  it("loads provisioning by owned order ID with no caller identity field", async () => {
+    const fetchMock = respond({ orderId: "order-a", provisioning: null, attempts: [] });
+    await expect(portalApi.orderProvisioning("order-a")).resolves.toMatchObject({ orderId: "order-a", provisioning: null });
+    const [url, init] = fetchMock.mock.calls[0]!;
+    expect(String(url)).toBe("/api/v1/orders/order-a/provisioning");
+    expect(init?.method).toBe("GET");
+    expect(init?.credentials).toBe("include");
+  });
+
+  it("loads the customer activity projection with bounded pagination", async () => {
+    const fetchMock = respond({ data: [{ id: "event-a", label: "Order confirmed" }], pagination: { page: 2, pageSize: 10, total: 11 } });
+    await expect(portalApi.activity(2, 10)).resolves.toMatchObject({ pagination: { page: 2, pageSize: 10 } });
+    const [url] = fetchMock.mock.calls[0]!;
+    expect(String(url)).toBe("/api/v1/users/me/activity?page=2&pageSize=10");
+  });
+});

@@ -105,6 +105,13 @@ function schemas() {
     LoginResponse: requestSchema({ user: { $ref: "#/components/schemas/PublicUser" }, session: requestSchema({ expiresAt: dateTime }, ["expiresAt"]) }, ["user", "session"]),
     AccountResponse: requestSchema({ id: uuid, fullName: { type: "string" }, email: { type: "string", format: "email" }, role: { type: "string", enum: ["customer", "provider_admin", "provider_staff"] }, status: { type: "string", enum: ["pending_verification", "active", "suspended", "deactivated"] }, emailVerifiedAt: { oneOf: [dateTime, { type: "null" }] }, termsAcceptedAt: dateTime, createdAt: dateTime, profile: { oneOf: [object, { type: "null" }] } }, ["id", "fullName", "email", "role", "status", "emailVerifiedAt", "termsAcceptedAt", "createdAt", "profile"]),
     PageMeta: requestSchema({ page: { type: "integer", minimum: 1 }, pageSize: { type: "integer", minimum: 1, maximum: 100 }, total: { type: "integer", minimum: 0 } }, ["page", "pageSize", "total"]),
+    CustomerProvisioningProjection: requestSchema({
+      orderId: uuid,
+      provisioning: { oneOf: [requestSchema({ status: { type: "string" }, createdAt: dateTime, updatedAt: dateTime, startedAt: { oneOf: [dateTime, { type: "null" }] }, completedAt: { oneOf: [dateTime, { type: "null" }] }, retryAvailable: { type: "boolean" } }, ["status", "createdAt", "updatedAt", "startedAt", "completedAt", "retryAvailable"]), { type: "null" }] },
+      attempts: { type: "array", items: requestSchema({ attemptNumber: { type: "integer" }, stageReached: { oneOf: [{ type: "string" }, { type: "null" }] }, startedAt: dateTime, completedAt: { oneOf: [dateTime, { type: "null" }] }, errorCode: { oneOf: [{ type: "string" }, { type: "null" }] } }, ["attemptNumber", "stageReached", "startedAt", "completedAt", "errorCode"]) },
+    }, ["orderId", "provisioning", "attempts"]),
+    CustomerActivityItem: requestSchema({ id: uuid, category: { type: "string" }, label: { type: "string" }, entityType: { type: "string" }, entityId: { oneOf: [uuid, { type: "null" }] }, createdAt: dateTime }, ["id", "category", "label", "entityType", "entityId", "createdAt"]),
+    CustomerActivityPage: requestSchema({ data: { type: "array", items: { $ref: "#/components/schemas/CustomerActivityItem" } }, pagination: { $ref: "#/components/schemas/PageMeta" } }, ["data", "pagination"]),
     RegisterRequest: requestSchema({ fullName: { type: "string", minLength: 1, maxLength: 200 }, email: { type: "string", format: "email", maxLength: 320 }, password: { type: "string", minLength: 12, maxLength: 128, format: "password" }, companyName: { type: "string", maxLength: 200 }, workloadType: { type: "string" }, preferredCurrency: { type: "string", enum: ["USD", "EUR", "GBP", "PKR"] }, termsAccepted: { type: "boolean", const: true } }, ["fullName", "email", "password", "workloadType", "preferredCurrency", "termsAccepted"]),
     LoginRequest: requestSchema({ email: { type: "string", format: "email", maxLength: 320 }, password: { type: "string", minLength: 1, maxLength: 128, format: "password" } }, ["email", "password"]),
     EmailCredentialRequest: requestSchema({ email: { type: "string", format: "email", maxLength: 320 } }, ["email"]),
@@ -174,6 +181,7 @@ function queryParameters(route) {
   const path = openApiPath(route);
   const params = [];
   if (path === "/api/v1/notifications") params.push({ name: "unreadOnly", in: "query", schema: { type: "boolean", default: false } }, { name: "limit", in: "query", schema: { type: "integer", minimum: 1, maximum: 100, default: 50 } });
+  if (path === "/api/v1/users/me/activity") params.push({ name: "page", in: "query", schema: { type: "integer", minimum: 1, maximum: 10000, default: 1 } }, { name: "pageSize", in: "query", schema: { type: "integer", minimum: 1, maximum: 100, default: 25 } });
   for (const name of [...path.matchAll(/\{([^}]+)\}/g)].map((match) => match[1])) params.push({ name, in: "path", required: true, schema: { ...uuid } });
   if (path.startsWith("/api/v1/provider/") || path === "/api/v1/provider" || path.startsWith("/api/v1/provider/analytics/") || path.startsWith("/api/v1/provider/negotiation-policies") || path.startsWith("/api/v1/pricing/versions") || path.startsWith("/api/v1/provider/vm-templates") || path.startsWith("/api/v1/provider/capacity-pools")) {
     params.push(...providerReportParameters());
@@ -204,6 +212,8 @@ function responseSchema(route) {
   if (path === "/api/v1/auth/register") return "RegisterResponse";
   if (path === "/api/v1/auth/login") return "LoginResponse";
   if (path === "/api/v1/auth/me") return "AccountResponse";
+  if (path === "/api/v1/users/me/activity") return "CustomerActivityPage";
+  if (path === "/api/v1/orders/{id}/provisioning") return "CustomerProvisioningProjection";
   return "JsonObject";
 }
 

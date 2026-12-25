@@ -45,6 +45,7 @@ This matrix is generated from the NestJS controller decorators under `apps/api/s
 | GET | `/api/v1/orders` | OrdersController.list | apps/api/src/modules/orders/orders.controller.ts | Yes | customer | Authenticated customer + aggregate ownership | No | No | `—` | 200 |
 | GET | `/api/v1/orders/{id}` | OrdersController.get | apps/api/src/modules/orders/orders.controller.ts | Yes | customer | Authenticated customer + aggregate ownership | No | No | `—` | 200 |
 | GET | `/api/v1/orders/{id}/events` | OrdersController.events | apps/api/src/modules/orders/orders.controller.ts | Yes | customer | Authenticated customer + aggregate ownership | No | No | `—` | 200 |
+| GET | `/api/v1/orders/{id}/provisioning` | OrdersController.provisioningProgress | apps/api/src/modules/orders/orders.controller.ts | Yes | customer | Authenticated customer + aggregate ownership | No | No | `—` | 200 |
 | GET | `/api/v1/payments` | PaymentsController.listAll | apps/api/src/modules/payments/payments.controller.ts | Yes | customer | Authenticated customer + aggregate ownership | No | No | `—` | 200 |
 | GET | `/api/v1/payments/{id}` | PaymentsController.get | apps/api/src/modules/payments/payments.controller.ts | Yes | customer | Authenticated customer + aggregate ownership | No | No | `—` | 200 |
 | POST | `/api/v1/payments/simulated` | PaymentsController.submit | apps/api/src/modules/payments/payments.controller.ts | Yes | customer | Authenticated customer + aggregate ownership | Yes | No | `CreatePaymentRequest` | 201 |
@@ -113,6 +114,7 @@ This matrix is generated from the NestJS controller decorators under `apps/api/s
 | POST | `/api/v1/upgrade-requests/{id}/reject` | UpgradesController.rejectUpgrade | apps/api/src/modules/upgrades/upgrades.controller.ts | Yes | provider_admin | Session principal (controller/service rules) | Yes | No | `RejectUpgradeRequest` | 201 |
 | GET | `/api/v1/users/me` | UsersController.getProfile | apps/api/src/modules/identity/controllers/users.controller.ts | Yes | — | Session principal (controller/service rules) | No | No | `—` | 200 |
 | PATCH | `/api/v1/users/me` | UsersController.updateProfile | apps/api/src/modules/identity/controllers/users.controller.ts | Yes | — | Session principal (controller/service rules) | Yes | No | `UpdateProfileRequest` | 200 |
+| GET | `/api/v1/users/me/activity` | UsersController.activity | apps/api/src/modules/identity/controllers/users.controller.ts | Yes | customer | Authenticated customer + aggregate ownership | No | No | `—` | 200 |
 | GET | `/api/v1/vm-templates` | CustomerCatalogController.list | apps/api/src/modules/catalog/controllers/catalog.controller.ts | Yes | customer | Authenticated customer + aggregate ownership | No | No | `—` | 200 |
 | GET | `/api/v1/vm-templates/{id}` | CustomerCatalogController.get | apps/api/src/modules/catalog/controllers/catalog.controller.ts | Yes | customer | Authenticated customer + aggregate ownership | No | No | `—` | 200 |
 | GET | `/api/v1/vms` | VmsController.listForCustomer | apps/api/src/modules/vms/vms.controller.ts | Yes | customer | Authenticated customer + aggregate ownership | No | No | `—` | 200 |
