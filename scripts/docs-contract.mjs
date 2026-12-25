@@ -138,11 +138,8 @@ function schemas() {
     AddTicketMessageRequest: requestSchema({ senderId: { type: "string" }, senderRole: { type: "string" }, message: { type: "string" } }, ["senderId", "senderRole", "message"]),
     UpdateTicketStatusRequest: requestSchema({ actorId: { type: "string" }, actorRole: { type: "string" }, status: { type: "string", enum: ["OPEN", "IN_PROGRESS", "WAITING_ON_CUSTOMER", "RESOLVED", "CLOSED"] }, resolutionNotes: { type: "string" } }, ["actorId", "actorRole", "status"]),
     AssignTicketRequest: requestSchema({ providerId: { type: "string" }, assignedTo: { type: "string" } }, ["providerId", "assignedTo"]),
-    CreateUpgradeRequest: requestSchema({ customerId: { type: "string" }, cpuCores: { type: "integer", minimum: 1, maximum: 64 }, ramGb: { type: "integer", minimum: 1, maximum: 512 }, storageGb: { type: "integer", minimum: 10, maximum: 10240 } }, ["customerId", "cpuCores", "ramGb", "storageGb"]),
-    ConfirmUpgradeRequest: requestSchema({ customerId: { type: "string" } }, ["customerId"]),
-    ApproveUpgradeRequest: requestSchema({ providerId: { type: "string" } }, ["providerId"]),
-    RejectUpgradeRequest: requestSchema({ providerId: { type: "string" }, reason: { type: "string" } }, ["providerId"]),
-    CustomerIdBody: requestSchema({ customerId: { type: "string" } }, ["customerId"]),
+    CreateUpgradeRequest: requestSchema({ cpuCores: { type: "integer", minimum: 1, maximum: 64 }, ramGb: { type: "integer", minimum: 1, maximum: 512 }, storageGb: { type: "integer", minimum: 10, maximum: 10240 } }, ["cpuCores", "ramGb", "storageGb"]),
+    RejectUpgradeRequest: requestSchema({ reason: { type: "string" } }),
     JsonArray: { type: "array", items: object },
   };
   return schemas;
@@ -154,7 +151,7 @@ const exactBodies = new Map([
   ["post /api/v1/negotiations", "StartNegotiationRequest"], ["post /api/v1/negotiations/{id}/counter", "CounterNegotiationRequest"], ["post /api/v1/offers/{id}/decline", "DeclineOfferRequest"], ["post /api/v1/provider/offers/{id}/approve", "OfferDecisionRequest"], ["post /api/v1/provider/offers/{id}/reject", "OfferDecisionRequest"],
   ["post /api/v1/pricing/quotes", "QuoteRequest"], ["post /api/v1/pricing/versions", "CreatePricingVersionRequest"], ["patch /api/v1/pricing/versions/{id}", "UpdatePricingVersionRequest"], ["post /api/v1/pricing/versions/{id}/rules", "CreatePricingRuleRequest"], ["patch /api/v1/pricing/versions/{id}/rules/{ruleId}", "UpdatePricingRuleRequest"], ["post /api/v1/provider/negotiation-policies", "CreatePolicyRequest"], ["patch /api/v1/provider/negotiation-policies/{id}", "UpdatePolicyRequest"], ["post /api/v1/provider/negotiation-policies/evaluate", "PolicyEvaluationRequest"],
   ["post /api/v1/provider/vm-templates", "CreateVmTemplateRequest"], ["patch /api/v1/provider/vm-templates/{id}", "UpdateVmTemplateRequest"], ["post /api/v1/provider/capacity-pools", "CreateCapacityPoolRequest"], ["patch /api/v1/provider/capacity-pools/{id}", "UpdateCapacityPoolRequest"], ["post /api/v1/payments/simulated", "CreatePaymentRequest"], ["post /api/v1/provider/deals/{id}/override", "ProviderOverrideRequest"], ["post /api/v1/provisioning/jobs", "CreateProvisioningJobRequest"],
-  ["post /api/v1/support/tickets", "CreateTicketRequest"], ["post /api/v1/support/tickets/{id}/messages", "AddTicketMessageRequest"], ["patch /api/v1/support/tickets/{id}/status", "UpdateTicketStatusRequest"], ["patch /api/v1/support/tickets/{id}/assign", "AssignTicketRequest"], ["post /api/v1/vms/{id}/upgrade-requests", "CreateUpgradeRequest"], ["post /api/v1/upgrade-requests/{id}/confirm", "ConfirmUpgradeRequest"], ["post /api/v1/upgrade-requests/{id}/approve", "ApproveUpgradeRequest"], ["post /api/v1/upgrade-requests/{id}/reject", "RejectUpgradeRequest"],
+  ["post /api/v1/support/tickets", "CreateTicketRequest"], ["post /api/v1/support/tickets/{id}/messages", "AddTicketMessageRequest"], ["patch /api/v1/support/tickets/{id}/status", "UpdateTicketStatusRequest"], ["patch /api/v1/support/tickets/{id}/assign", "AssignTicketRequest"], ["post /api/v1/vms/{id}/upgrade-requests", "CreateUpgradeRequest"], ["post /api/v1/upgrade-requests/{id}/reject", "RejectUpgradeRequest"],
 ]);
 
 function openApiPath(route) {
@@ -189,8 +186,7 @@ function queryParameters(route) {
   if (path === "/api/v1/chat/sessions") params.push({ name: "customerId", in: "query", schema: { type: "string" } });
   if (path.includes("/support/tickets")) params.push({ name: "actorId", in: "query", required: path === "/api/v1/support/tickets" && route.method === "get", schema: { type: "string" } }, { name: "role", in: "query", schema: { type: "string" } }, { name: "status", in: "query", schema: { type: "string" } }, { name: "assignedTo", in: "query", schema: { type: "string" } }, { name: "priority", in: "query", schema: { type: "string" } });
   if (path.startsWith("/api/v1/audit/logs")) params.push({ name: "actorId", in: "query", required: true, schema: { type: "string" } }, { name: "role", in: "query", schema: { type: "string" } }, { name: "entityType", in: "query", schema: { type: "string" } }, { name: "entityId", in: "query", schema: { type: "string" } }, { name: "action", in: "query", schema: { type: "string" } }, { name: "limit", in: "query", schema: { type: "integer" } });
-  if (path.includes("/usage") || path.includes("/events") || path === "/api/v1/vms" || (path.startsWith("/api/v1/vms/") && route.method === "get")) params.push({ name: "customerId", in: "query", required: true, schema: { type: "string" } });
-  if (path.includes("upgrade-requests") && route.method === "get") params.push({ name: "customerId", in: "query", required: true, schema: { type: "string" } });
+  if (path.includes("/usage")) params.push({ name: "limit", in: "query", schema: { type: "integer", default: 48 } });
   if (path.includes("capacity-pools") && path.endsWith("availability")) params.push({ name: "cpuCores", in: "query", required: true, schema: { type: "integer" } }, { name: "ramGb", in: "query", required: true, schema: { type: "integer" } }, { name: "storageGb", in: "query", required: true, schema: { type: "integer" } }, { name: "region", in: "query", required: true, schema: { type: "string" } });
   return params;
 }
@@ -198,7 +194,6 @@ function queryParameters(route) {
 function bodySchema(route) {
   const key = `${route.method} ${openApiPath(route)}`;
   if (exactBodies.has(key)) return exactBodies.get(key);
-  if (route.path.match(/\/vms\/:id\/(start|stop|restart|terminate)$/)) return "CustomerIdBody";
   if (route.method === "post" && route.path === "/api/v1/audit/logs") return "JsonObject";
   if (route.method === "post" && route.path === "/api/v1/notifications") return "JsonObject";
   return undefined;

@@ -6,13 +6,14 @@ import {
   NotFoundException,
 } from "@nestjs/common";
 import { VmsRepository } from "./vms.repository.js";
+import { DatabaseService } from "../../database/database.service.js";
 import { resolveTransition, type VmAction } from "./vm-state-machine.js";
 
 @Injectable()
 export class VmsService {
   private readonly logger = new Logger(VmsService.name);
 
-  constructor(private readonly repo: VmsRepository) {}
+  constructor(private readonly repo: VmsRepository, private readonly db: DatabaseService) {}
 
   // ── Queries ───────────────────────────────────────────────────────────────
 
@@ -75,33 +76,23 @@ export class VmsService {
   }
 
   private async applyAction(vmId: string, customerId: string, action: VmAction) {
-    const vm = await this.findAndAuthorise(vmId, customerId);
-    const nextState = resolveTransition(vm.state, action);
+    return this.db.transaction(async (client) => {
+      const vm = await this.repo.findByIdForUpdate(client, vmId);
+      if (!vm) throw new NotFoundException(`VM ${vmId} not found`);
+      if (vm.customer_id !== customerId) throw new ForbiddenException("You do not own this VM");
+      const nextState = resolveTransition(vm.state, action);
+      if (!nextState) throw new BadRequestException(`Action '${action}' is not allowed when VM is in state '${vm.state}'`);
 
-    if (!nextState) {
-      throw new BadRequestException(
-        `Action '${action}' is not allowed when VM is in state '${vm.state}'`,
-      );
-    }
+      const timestamps: Record<string, Date | null> = {};
+      if (nextState === "RUNNING") timestamps["started_at"] = new Date();
+      if (nextState === "STOPPING") timestamps["stopped_at"] = null;
+      if (nextState === "STOPPED") timestamps["stopped_at"] = new Date();
+      if (nextState === "TERMINATED") timestamps["terminated_at"] = new Date();
 
-    // Timestamps to update alongside state
-    const timestamps: Record<string, Date | null> = {};
-    if (nextState === "RUNNING")    timestamps["started_at"]    = new Date();
-    if (nextState === "STOPPING")   timestamps["stopped_at"]    = null;        // clear previous
-    if (nextState === "STOPPED")    timestamps["stopped_at"]    = new Date();
-    if (nextState === "TERMINATED") timestamps["terminated_at"] = new Date();
-
-    const updated = await this.repo.updateState(vmId, nextState, timestamps);
-
-    await this.repo.recordEvent({
-      vmId,
-      actorId: customerId,
-      fromState: vm.state,
-      toState: nextState,
-      action,
+      const updated = await this.repo.updateStateInTransaction(client, vmId, nextState, timestamps);
+      await this.repo.recordEventInTransaction(client, { vmId, actorId: customerId, fromState: vm.state, toState: nextState, action });
+      this.logger.log(`VM ${vmId}: ${vm.state} → ${nextState} (${action}) by ${customerId}`);
+      return updated;
     });
-
-    this.logger.log(`VM ${vmId}: ${vm.state} → ${nextState} (${action}) by ${customerId}`);
-    return updated;
   }
 }

@@ -571,11 +571,11 @@ paths:
           schema:
             type: string
             format: date-time
-        - name: customerId
+        - name: limit
           in: query
-          required: true
           schema:
-            type: string
+            type: integer
+            default: 48
       responses:
         "200":
           description: Successful response
@@ -1365,11 +1365,6 @@ paths:
           schema:
             type: string
             format: uuid
-        - name: customerId
-          in: query
-          required: true
-          schema:
-            type: string
       responses:
         "200":
           description: Successful response
@@ -1557,11 +1552,6 @@ paths:
           schema:
             type: string
             format: uuid
-        - name: customerId
-          in: query
-          required: true
-          schema:
-            type: string
       responses:
         "200":
           description: Successful response
@@ -7644,36 +7634,34 @@ paths:
       security:
         - cookieSession: []
       parameters:
+        - name: actorId
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: role
+          in: query
+          schema:
+            type: string
         - name: status
           in: query
-          required: false
           schema:
             type: string
-            enum:
-              - OPEN
-              - IN_PROGRESS
-              - WAITING_ON_CUSTOMER
-              - RESOLVED
-              - CLOSED
+        - name: assignedTo
+          in: query
+          schema:
+            type: string
         - name: priority
           in: query
-          required: false
           schema:
             type: string
-            enum:
-              - LOW
-              - MEDIUM
-              - HIGH
-              - URGENT
       responses:
         "200":
           description: Successful response
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/SupportTicket"
+                $ref: "#/components/schemas/JsonObject"
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
@@ -7691,6 +7679,27 @@ paths:
       security:
         - cookieSession: []
       parameters:
+        - name: actorId
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: role
+          in: query
+          schema:
+            type: string
+        - name: status
+          in: query
+          schema:
+            type: string
+        - name: assignedTo
+          in: query
+          schema:
+            type: string
+        - name: priority
+          in: query
+          schema:
+            type: string
         - $ref: "#/components/parameters/CsrfToken"
       responses:
         "201":
@@ -7698,7 +7707,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/SupportTicket"
+                $ref: "#/components/schemas/JsonObject"
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
@@ -7733,13 +7742,34 @@ paths:
           schema:
             type: string
             format: uuid
+        - name: actorId
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: role
+          in: query
+          schema:
+            type: string
+        - name: status
+          in: query
+          schema:
+            type: string
+        - name: assignedTo
+          in: query
+          schema:
+            type: string
+        - name: priority
+          in: query
+          schema:
+            type: string
       responses:
         "200":
           description: Successful response
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/SupportThread"
+                $ref: "#/components/schemas/JsonObject"
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
@@ -7766,6 +7796,27 @@ paths:
           schema:
             type: string
             format: uuid
+        - name: actorId
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: role
+          in: query
+          schema:
+            type: string
+        - name: status
+          in: query
+          schema:
+            type: string
+        - name: assignedTo
+          in: query
+          schema:
+            type: string
+        - name: priority
+          in: query
+          schema:
+            type: string
         - $ref: "#/components/parameters/CsrfToken"
       responses:
         "200":
@@ -7773,7 +7824,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/SupportTicket"
+                $ref: "#/components/schemas/JsonObject"
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
@@ -7810,6 +7861,27 @@ paths:
           schema:
             type: string
             format: uuid
+        - name: actorId
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: role
+          in: query
+          schema:
+            type: string
+        - name: status
+          in: query
+          schema:
+            type: string
+        - name: assignedTo
+          in: query
+          schema:
+            type: string
+        - name: priority
+          in: query
+          schema:
+            type: string
         - $ref: "#/components/parameters/CsrfToken"
       responses:
         "201":
@@ -7817,7 +7889,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/SupportMessage"
+                $ref: "#/components/schemas/JsonObject"
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
@@ -7854,6 +7926,27 @@ paths:
           schema:
             type: string
             format: uuid
+        - name: actorId
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: role
+          in: query
+          schema:
+            type: string
+        - name: status
+          in: query
+          schema:
+            type: string
+        - name: assignedTo
+          in: query
+          schema:
+            type: string
+        - name: priority
+          in: query
+          schema:
+            type: string
         - $ref: "#/components/parameters/CsrfToken"
       responses:
         "200":
@@ -7861,7 +7954,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/SupportTicket"
+                $ref: "#/components/schemas/JsonObject"
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
@@ -7885,6 +7978,8 @@ paths:
       operationId: UpgradesController_getById
       summary: GET /api/v1/upgrade-requests/{id}
       description: Implemented by apps/api/src/modules/upgrades/upgrades.controller.ts (UpgradesController.getById).
+      x-cloudpilot-roles:
+        - customer
       security:
         - cookieSession: []
       parameters:
@@ -7894,11 +7989,6 @@ paths:
           schema:
             type: string
             format: uuid
-        - name: customerId
-          in: query
-          required: true
-          schema:
-            type: string
       responses:
         "200":
           description: Successful response
@@ -7921,6 +8011,8 @@ paths:
       operationId: UpgradesController_approveUpgrade
       summary: POST /api/v1/upgrade-requests/{id}/approve
       description: Implemented by apps/api/src/modules/upgrades/upgrades.controller.ts (UpgradesController.approveUpgrade).
+      x-cloudpilot-roles:
+        - provider_admin
       security:
         - cookieSession: []
       parameters:
@@ -7948,12 +8040,6 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/ApproveUpgradeRequest"
   /api/v1/upgrade-requests/{id}/confirm:
     post:
       tags:
@@ -7961,6 +8047,8 @@ paths:
       operationId: UpgradesController_confirmUpgrade
       summary: POST /api/v1/upgrade-requests/{id}/confirm
       description: Implemented by apps/api/src/modules/upgrades/upgrades.controller.ts (UpgradesController.confirmUpgrade).
+      x-cloudpilot-roles:
+        - customer
       security:
         - cookieSession: []
       parameters:
@@ -7988,12 +8076,6 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/ConfirmUpgradeRequest"
   /api/v1/upgrade-requests/{id}/reject:
     post:
       tags:
@@ -8001,6 +8083,8 @@ paths:
       operationId: UpgradesController_rejectUpgrade
       summary: POST /api/v1/upgrade-requests/{id}/reject
       description: Implemented by apps/api/src/modules/upgrades/upgrades.controller.ts (UpgradesController.rejectUpgrade).
+      x-cloudpilot-roles:
+        - provider_admin
       security:
         - cookieSession: []
       parameters:
@@ -8200,12 +8284,7 @@ paths:
         - customer
       security:
         - cookieSession: []
-      parameters:
-        - name: customerId
-          in: query
-          required: true
-          schema:
-            type: string
+      parameters: []
       responses:
         "200":
           description: Successful response
@@ -8237,11 +8316,6 @@ paths:
           schema:
             type: string
             format: uuid
-        - name: customerId
-          in: query
-          required: true
-          schema:
-            type: string
       responses:
         "200":
           description: Successful response
@@ -8275,11 +8349,6 @@ paths:
           schema:
             type: string
             format: uuid
-        - name: customerId
-          in: query
-          required: true
-          schema:
-            type: string
       responses:
         "200":
           description: Successful response
@@ -8313,11 +8382,6 @@ paths:
           schema:
             type: string
             format: uuid
-        - name: customerId
-          in: query
-          required: true
-          schema:
-            type: string
       responses:
         "200":
           description: Successful response
@@ -8369,12 +8433,6 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/CustomerIdBody"
   /api/v1/vms/{id}/start:
     post:
       tags:
@@ -8411,12 +8469,6 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/CustomerIdBody"
   /api/v1/vms/{id}/stop:
     post:
       tags:
@@ -8453,12 +8505,6 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/CustomerIdBody"
   /api/v1/vms/{id}/terminate:
     post:
       tags:
@@ -8495,12 +8541,6 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/CustomerIdBody"
   /api/v1/vms/{id}/upgrade-requests:
     get:
       tags:
@@ -8508,6 +8548,8 @@ paths:
       operationId: UpgradesController_listForVm
       summary: GET /api/v1/vms/{id}/upgrade-requests
       description: Implemented by apps/api/src/modules/upgrades/upgrades.controller.ts (UpgradesController.listForVm).
+      x-cloudpilot-roles:
+        - customer
       security:
         - cookieSession: []
       parameters:
@@ -8517,16 +8559,6 @@ paths:
           schema:
             type: string
             format: uuid
-        - name: customerId
-          in: query
-          required: true
-          schema:
-            type: string
-        - name: customerId
-          in: query
-          required: true
-          schema:
-            type: string
       responses:
         "200":
           description: Successful response
@@ -8548,6 +8580,8 @@ paths:
       operationId: UpgradesController_requestUpgrade
       summary: POST /api/v1/vms/{id}/upgrade-requests
       description: Implemented by apps/api/src/modules/upgrades/upgrades.controller.ts (UpgradesController.requestUpgrade).
+      x-cloudpilot-roles:
+        - customer
       security:
         - cookieSession: []
       parameters:
@@ -8599,11 +8633,11 @@ paths:
           schema:
             type: string
             format: uuid
-        - name: customerId
+        - name: limit
           in: query
-          required: true
           schema:
-            type: string
+            type: integer
+            default: 48
       responses:
         "200":
           description: Successful response
@@ -9576,14 +9610,12 @@ components:
       type: object
       additionalProperties: false
       properties:
+        customerId:
+          type: string
         subject:
           type: string
-          minLength: 1
-          maxLength: 200
         description:
           type: string
-          minLength: 1
-          maxLength: 10000
         priority:
           type: string
           enum:
@@ -9591,26 +9623,32 @@ components:
             - MEDIUM
             - HIGH
             - URGENT
-        relatedOrderId:
-          type: string
-          format: uuid
       required:
+        - customerId
         - subject
         - description
     AddTicketMessageRequest:
       type: object
       additionalProperties: false
       properties:
+        senderId:
+          type: string
+        senderRole:
+          type: string
         message:
           type: string
-          minLength: 1
-          maxLength: 10000
       required:
+        - senderId
+        - senderRole
         - message
     UpdateTicketStatusRequest:
       type: object
       additionalProperties: false
       properties:
+        actorId:
+          type: string
+        actorRole:
+          type: string
         status:
           type: string
           enum:
@@ -9621,24 +9659,25 @@ components:
             - CLOSED
         resolutionNotes:
           type: string
-          maxLength: 2000
       required:
+        - actorId
+        - actorRole
         - status
     AssignTicketRequest:
       type: object
       additionalProperties: false
       properties:
+        providerId:
+          type: string
         assignedTo:
           type: string
-          format: uuid
       required:
+        - providerId
         - assignedTo
     CreateUpgradeRequest:
       type: object
       additionalProperties: false
       properties:
-        customerId:
-          type: string
         cpuCores:
           type: integer
           minimum: 1
@@ -9652,145 +9691,17 @@ components:
           minimum: 10
           maximum: 10240
       required:
-        - customerId
         - cpuCores
         - ramGb
         - storageGb
-    ConfirmUpgradeRequest:
-      type: object
-      additionalProperties: false
-      properties:
-        customerId:
-          type: string
-      required:
-        - customerId
-    ApproveUpgradeRequest:
-      type: object
-      additionalProperties: false
-      properties:
-        providerId:
-          type: string
-      required:
-        - providerId
     RejectUpgradeRequest:
       type: object
       additionalProperties: false
       properties:
-        providerId:
-          type: string
         reason:
           type: string
-      required:
-        - providerId
-    CustomerIdBody:
-      type: object
-      additionalProperties: false
-      properties:
-        customerId:
-          type: string
-      required:
-        - customerId
     JsonArray:
       type: array
       items:
         type: object
         additionalProperties: true
-    SupportTicket:
-      type: object
-      additionalProperties: false
-      properties:
-        id:
-          type: string
-          format: uuid
-        subject:
-          type: string
-        description:
-          type: string
-        priority:
-          type: string
-          enum:
-            - LOW
-            - MEDIUM
-            - HIGH
-            - URGENT
-        status:
-          type: string
-          enum:
-            - OPEN
-            - IN_PROGRESS
-            - WAITING_ON_CUSTOMER
-            - RESOLVED
-            - CLOSED
-        createdAt:
-          type: string
-          format: date-time
-        updatedAt:
-          type: string
-          format: date-time
-        customerId:
-          type: string
-          format: uuid
-        assignedTo:
-          type: string
-          format: uuid
-          nullable: true
-        resolutionNotes:
-          type: string
-          nullable: true
-      required:
-        - id
-        - subject
-        - description
-        - priority
-        - status
-        - createdAt
-        - updatedAt
-    SupportMessage:
-      type: object
-      additionalProperties: false
-      properties:
-        id:
-          type: string
-          format: uuid
-        ticketId:
-          type: string
-          format: uuid
-        senderId:
-          type: string
-          format: uuid
-        senderRole:
-          type: string
-          enum:
-            - CUSTOMER
-            - PROVIDER
-        visibility:
-          type: string
-          enum:
-            - customer
-            - internal
-        message:
-          type: string
-        createdAt:
-          type: string
-          format: date-time
-      required:
-        - id
-        - ticketId
-        - senderId
-        - senderRole
-        - visibility
-        - message
-        - createdAt
-    SupportThread:
-      type: object
-      additionalProperties: false
-      properties:
-        ticket:
-          $ref: "#/components/schemas/SupportTicket"
-        messages:
-          type: array
-          items:
-            $ref: "#/components/schemas/SupportMessage"
-      required:
-        - ticket
-        - messages

@@ -1,89 +1,46 @@
-import {
-  Body,
-  Controller,
-  Get,
-  Param,
-  Post,
-  Query,
-} from "@nestjs/common";
+import { Body, Controller, Get, Param, ParseUUIDPipe, Post } from "@nestjs/common";
+import { CurrentUser, Roles } from "../../common/decorators/index.js";
+import type { AuthenticatedPrincipal } from "../../common/auth/authenticated-principal.js";
 import { UpgradesService } from "./upgrades.service.js";
-import {
-  CreateUpgradeRequestDto,
-  ConfirmUpgradeRequestDto,
-  ApproveUpgradeRequestDto,
-  RejectUpgradeRequestDto,
-} from "./dto/upgrade-request.dto.js";
+import { CreateUpgradeRequestDto, RejectUpgradeRequestDto } from "./dto/upgrade-request.dto.js";
 
 @Controller()
 export class UpgradesController {
   constructor(private readonly upgrades: UpgradesService) {}
 
-  /**
-   * POST /api/v1/vms/:id/upgrade-requests
-   * Customer initiates an upgrade/downgrade/resize request.
-   */
   @Post("vms/:id/upgrade-requests")
-  requestUpgrade(
-    @Param("id") vmId: string,
-    @Body() dto: CreateUpgradeRequestDto,
-  ) {
-    return this.upgrades.requestUpgrade(vmId, dto);
+  @Roles("customer")
+  requestUpgrade(@Param("id", ParseUUIDPipe) vmId: string, @Body() dto: CreateUpgradeRequestDto, @CurrentUser() user: AuthenticatedPrincipal) {
+    return this.upgrades.requestUpgrade(vmId, dto, user.userId);
   }
 
-  /**
-   * GET /api/v1/vms/:id/upgrade-requests?customerId=...
-   * List upgrade requests for a specific VM.
-   */
   @Get("vms/:id/upgrade-requests")
-  listForVm(
-    @Param("id") vmId: string,
-    @Query("customerId") customerId: string,
-  ) {
-    return this.upgrades.listByVm(vmId, customerId);
+  @Roles("customer")
+  listForVm(@Param("id", ParseUUIDPipe) vmId: string, @CurrentUser() user: AuthenticatedPrincipal) {
+    return this.upgrades.listByVm(vmId, user.userId);
   }
 
-  /**
-   * GET /api/v1/upgrade-requests/:id
-   * Get an upgrade request by ID.
-   */
   @Get("upgrade-requests/:id")
-  getById(@Param("id") id: string) {
-    return this.upgrades.getById(id);
+  @Roles("customer")
+  getById(@Param("id", ParseUUIDPipe) id: string, @CurrentUser() user: AuthenticatedPrincipal) {
+    return this.upgrades.getById(id, user.userId);
   }
 
-  /**
-   * POST /api/v1/upgrade-requests/:id/confirm
-   * Customer confirms intention/quote.
-   */
   @Post("upgrade-requests/:id/confirm")
-  confirmUpgrade(
-    @Param("id") id: string,
-    @Body() dto: ConfirmUpgradeRequestDto,
-  ) {
-    return this.upgrades.confirmUpgrade(id, dto.customerId);
+  @Roles("customer")
+  confirmUpgrade(@Param("id", ParseUUIDPipe) id: string, @CurrentUser() user: AuthenticatedPrincipal) {
+    return this.upgrades.confirmUpgrade(id, user.userId);
   }
 
-  /**
-   * POST /api/v1/upgrade-requests/:id/approve
-   * Provider approves the upgrade request.
-   */
   @Post("upgrade-requests/:id/approve")
-  approveUpgrade(
-    @Param("id") id: string,
-    @Body() dto: ApproveUpgradeRequestDto,
-  ) {
-    return this.upgrades.approveUpgrade(id, dto);
+  @Roles("provider_admin")
+  approveUpgrade(@Param("id", ParseUUIDPipe) id: string, @CurrentUser() user: AuthenticatedPrincipal) {
+    return this.upgrades.approveUpgrade(id, user);
   }
 
-  /**
-   * POST /api/v1/upgrade-requests/:id/reject
-   * Provider rejects the upgrade request.
-   */
   @Post("upgrade-requests/:id/reject")
-  rejectUpgrade(
-    @Param("id") id: string,
-    @Body() dto: RejectUpgradeRequestDto,
-  ) {
-    return this.upgrades.rejectUpgrade(id, dto);
+  @Roles("provider_admin")
+  rejectUpgrade(@Param("id", ParseUUIDPipe) id: string, @Body() dto: RejectUpgradeRequestDto, @CurrentUser() user: AuthenticatedPrincipal) {
+    return this.upgrades.rejectUpgrade(id, dto, user);
   }
 }

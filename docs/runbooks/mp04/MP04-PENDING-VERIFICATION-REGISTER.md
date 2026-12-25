@@ -25,3 +25,12 @@ This register preserves testing debt until each item is actually executed and pa
 - Validate no unauthorized response leaks ticket/message details.
 - Verify UI flows and visual integrity in customer/provider roles.
 - Preserve every still-open row when MP04.4–MP04.8 are added; update this document in each phase and close only with recorded passing evidence.
+
+### MP04.5 - C11-C19 VM lifecycle, usage, changes and finance
+
+- **Source work:** Session-bound VM/usage APIs; row-locked VM state plus event transaction; C14 selector and usage-field mapping; C15 labels; C18 session/role/organization ownership, removal of automatic consent, and fail-closed request/approval/confirmation while authoritative pricing/billing is unavailable; C17 stable idempotency key for unchanged payment retries. See [MP04.5 report](MP04-05-VM-LIFECYCLE-FINANCE-STABILIZATION.md) and [capability gaps](MP04-05-CAPABILITY-GAPS.md).
+- **Tests passed:** Web production build; web Vitest (6 files, 37 tests); `node --check` on upgrade and VM lifecycle test files (syntax only); `git diff --check`.
+- **Pending/blocked:** API build/unit suite blocked by missing installed Redis dependency; no proven disposable PostgreSQL; Docker daemon unavailable; authenticated HTTP/CSRF, genuine lifecycle/payment/upgrade concurrency and browser verification blocked. C12 stop completion absent; C18 provider-authoritative pricing is missing (new requests fail closed) and transition race risk remains; C14 aggregate is bounded to the latest 48 samples per VM.
+- **Closure requirements:** Restore the lockfile-declared Redis dependency; run API build and unit suite; establish disposable PostgreSQL; verify lifecycle completion and ownership, usage records, authoritative resource pricing and approval/confirmation races, invoice reconciliation and payment idempotency through PostgreSQL/HTTP; run C11-C19 browser flow. Close MP04-CG-05A-05D and MP04.4 provisioning gaps before final certification.
+- **Status:** PARTIAL.
+- Fresh TCP probe found localhost port 5432 accepting connections, but database identity, data and disposable isolation are unknown; it was not used. `docker info` cannot connect to the daemon. No browser E2E runner is configured in the web workspace.

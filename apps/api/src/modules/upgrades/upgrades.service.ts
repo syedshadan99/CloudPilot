@@ -8,20 +8,17 @@ import {
   NotFoundException,
 } from "@nestjs/common";
 import { UpgradesRepository, type UpgradeRequestRow } from "./upgrades.repository.js";
+import type { AuthenticatedPrincipal } from "../../common/auth/authenticated-principal.js";
+import { AuthorizationService } from "../identity/services/authorization.service.js";
 import { VmsRepository } from "../vms/vms.repository.js";
 import { VM_PROVIDER, type VirtualMachineProvider } from "../provisioning/adapters/index.js";
-import {
-  calculateMonthlyPrice,
-  calculatePriceDifference,
-  type VmSpec,
-} from "./pricing-calculator.js";
+import type { VmSpec } from "./pricing-calculator.js";
 import {
   validateConfigurationChange,
   validateStorageSafety,
 } from "./upgrade-validator.js";
 import type {
   CreateUpgradeRequestDto,
-  ApproveUpgradeRequestDto,
   RejectUpgradeRequestDto,
 } from "./dto/upgrade-request.dto.js";
 
@@ -33,15 +30,16 @@ export class UpgradesService {
     private readonly repo: UpgradesRepository,
     private readonly vmsRepo: VmsRepository,
     @Inject(VM_PROVIDER) private readonly vmProvider: VirtualMachineProvider,
+    private readonly authorization: AuthorizationService,
   ) {}
 
   // ── Customer: Request an Upgrade / Downgrade ──────────────────────────────
 
-  async requestUpgrade(vmId: string, dto: CreateUpgradeRequestDto): Promise<UpgradeRequestRow> {
+  async requestUpgrade(vmId: string, dto: CreateUpgradeRequestDto, customerId: string): Promise<UpgradeRequestRow> {
     const vm = await this.vmsRepo.findById(vmId);
     if (!vm) throw new NotFoundException(`VM ${vmId} not found`);
 
-    if (vm.customer_id !== dto.customerId) {
+    if (vm.customer_id !== customerId) {
       throw new ForbiddenException("You do not own this VM");
     }
 
@@ -79,39 +77,11 @@ export class UpgradesService {
     // 2. Validate storage safety (no shrinking)
     validateStorageSafety(oldSpec, newSpec);
 
-    // 3. Check capacity on provider
-    const os = (currentConfig["os"] as string) || "Linux";
-    const capacity = await this.vmProvider.checkCapacity({
-      ...newSpec,
-      os,
-    });
-    if (!capacity.available) {
-      throw new BadRequestException(
-        `Capacity check failed: ${capacity.reason ?? "Insufficient capacity"}`,
-      );
-    }
-
-    // 4. Calculate prices
-    const oldMonthlyPrice = calculateMonthlyPrice(oldSpec);
-    const newMonthlyPrice = calculateMonthlyPrice(newSpec);
-    const priceDifference = calculatePriceDifference(oldSpec, newSpec);
-
-    // 5. Persist request
-    const request = await this.repo.create({
-      customerId: dto.customerId,
-      vmId,
-      oldConfig: { ...oldSpec, os },
-      newConfig: { ...newSpec, os },
-      oldMonthlyPrice,
-      newMonthlyPrice,
-      priceDifference,
-    });
-
-    this.logger.log(
-      `Upgrade request ${request.id} created for VM ${vmId} by customer ${dto.customerId} (price diff: $${priceDifference}/mo)`,
-    );
-
-    return request;
+    // The current change-request schema has no pricing-version snapshot and the
+    // existing fixed USD calculator is not provider-authoritative. Fail closed
+    // instead of persisting a misleading customer price until a valid pricing
+    // context and immutable snapshot contract are available.
+    throw new ConflictException("Provider-authoritative resource-change pricing is not configured");
   }
 
   // ── Customer: Confirm Upgrade Request ─────────────────────────────────────
@@ -132,22 +102,13 @@ export class UpgradesService {
       throw new BadRequestException(`Cannot confirm an upgrade request in '${req.status}' state`);
     }
 
-    // Idempotent update
-    const updated = await this.repo.updateStatus(requestId, req.status, {
-      customer_confirmed_at: new Date(),
-    });
-
-    // If provider has already approved, execute the resize job
-    if (updated.provider_approved_at) {
-      return this.applyResizeJob(updated);
-    }
-
-    return updated;
+    throw new ConflictException("Resource-change confirmation requires an authoritative pricing and billing snapshot");
   }
 
   // ── Provider: Approve Upgrade Request ─────────────────────────────────────
 
-  async approveUpgrade(requestId: string, dto: ApproveUpgradeRequestDto): Promise<UpgradeRequestRow> {
+  async approveUpgrade(requestId: string, user: AuthenticatedPrincipal): Promise<UpgradeRequestRow> {
+    await this.assertProviderAccess(requestId, user);
     const req = await this.repo.findById(requestId);
     if (!req) throw new NotFoundException(`Upgrade request ${requestId} not found`);
 
@@ -160,20 +121,13 @@ export class UpgradesService {
       throw new BadRequestException(`Cannot approve an upgrade request in '${req.status}' state`);
     }
 
-    const updated = await this.repo.updateStatus(requestId, "APPROVED", {
-      provider_approved_at: new Date(),
-      approved_by: dto.providerId,
-    });
-
-    this.logger.log(`Upgrade request ${requestId} approved by provider ${dto.providerId}`);
-
-    // Since customer confirmed at creation time, both approvals are met: run resize job
-    return this.applyResizeJob(updated);
+    throw new ConflictException("Resource-change approval requires an authoritative pricing and billing snapshot");
   }
 
   // ── Provider: Reject Upgrade Request ─────────────────────────────────────
 
-  async rejectUpgrade(requestId: string, dto: RejectUpgradeRequestDto): Promise<UpgradeRequestRow> {
+  async rejectUpgrade(requestId: string, dto: RejectUpgradeRequestDto, user: AuthenticatedPrincipal): Promise<UpgradeRequestRow> {
+    await this.assertProviderAccess(requestId, user);
     const req = await this.repo.findById(requestId);
     if (!req) throw new NotFoundException(`Upgrade request ${requestId} not found`);
 
@@ -186,20 +140,28 @@ export class UpgradesService {
     }
 
     const updated = await this.repo.updateStatus(requestId, "REJECTED", {
-      approved_by: dto.providerId,
+      approved_by: user.userId,
       rejection_reason: dto.reason ?? "Rejected by provider",
     });
 
-    this.logger.log(`Upgrade request ${requestId} rejected by provider ${dto.providerId}`);
+    this.logger.log(`Upgrade request ${requestId} rejected by provider ${user.userId}`);
     return updated;
   }
 
   // ── Queries ───────────────────────────────────────────────────────────────
 
-  async getById(requestId: string): Promise<UpgradeRequestRow> {
+  async getById(requestId: string, customerId: string): Promise<UpgradeRequestRow> {
     const req = await this.repo.findById(requestId);
     if (!req) throw new NotFoundException(`Upgrade request ${requestId} not found`);
+    if (req.customer_id !== customerId) throw new NotFoundException(`Upgrade request ${requestId} not found`);
     return req;
+  }
+
+  private async assertProviderAccess(requestId: string, user: AuthenticatedPrincipal): Promise<void> {
+    if (user.role !== "provider_admin") throw new ForbiddenException("Provider administrator role required");
+    const organizationId = await this.repo.providerOrganizationIdForRequest(requestId);
+    if (!organizationId) throw new NotFoundException(`Upgrade request ${requestId} not found`);
+    await this.authorization.assertOrganizationMember(user.userId, organizationId, ["owner", "admin"]);
   }
 
   async listByCustomer(customerId: string): Promise<UpgradeRequestRow[]> {

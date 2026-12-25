@@ -166,7 +166,7 @@ describe("UpgradesService — Gated approvals & duplicate request prevention", (
           new_monthly_price: String(params.newMonthlyPrice),
           price_difference: String(params.priceDifference),
           status: "PENDING_APPROVAL",
-          customer_confirmed_at: new Date(),
+          customer_confirmed_at: null,
           provider_approved_at: null,
           approved_by: null,
           attempt_count: 0,
@@ -176,6 +176,7 @@ describe("UpgradesService — Gated approvals & duplicate request prevention", (
         return { ...requestStore };
       },
       findById: async (id) => (requestStore && requestStore.id === id ? { ...requestStore } : null),
+      providerOrganizationIdForRequest: async () => "org-1",
       findActiveByVmId: async (vmId) => (activeRequest && activeRequest.vm_id === vmId ? { ...activeRequest } : null),
       updateStatus: async (id, status, fields = {}) => {
         requestStore = { ...requestStore, status, ...fields };
@@ -191,92 +192,71 @@ describe("UpgradesService — Gated approvals & duplicate request prevention", (
       },
     };
 
-    return { vm, mockVmsRepo, mockUpgradesRepo, events, getRequest: () => requestStore };
+    const seedRequest = () => mockUpgradesRepo.create({ customerId: "cust-abc", vmId: "vm-123", oldConfig: vm.vm_config, newConfig: { cpuCores: 4, ramGb: 8, storageGb: 100 }, oldMonthlyPrice: 0, newMonthlyPrice: 0, priceDifference: 0 });
+    return { vm, mockVmsRepo, mockUpgradesRepo, events, seedRequest, getRequest: () => requestStore };
   }
 
-  it("creates upgrade request in PENDING_APPROVAL state", async () => {
+  it("fails closed when provider-authoritative change pricing is unavailable", async () => {
     const { mockVmsRepo, mockUpgradesRepo } = createMockRepos();
     const provider = new SimulatedVmProvider(0);
-    const service = new UpgradesService(mockUpgradesRepo, mockVmsRepo, provider);
+    const service = new UpgradesService(mockUpgradesRepo, mockVmsRepo, provider, { assertOrganizationMember: async () => undefined });
 
-    const req = await service.requestUpgrade("vm-123", {
-      customerId: "cust-abc",
-      cpuCores: 4,
-      ramGb: 8,
-      storageGb: 100,
-    });
-
-    assert.equal(req.status, "PENDING_APPROVAL");
-    assert.equal(req.price_difference, "23");
-    assert.ok(req.customer_confirmed_at);
-    assert.equal(req.provider_approved_at, null);
+    await assert.rejects(
+      () => service.requestUpgrade("vm-123", { cpuCores: 4, ramGb: 8, storageGb: 100 }, "cust-abc"),
+      /Provider-authoritative resource-change pricing is not configured/,
+    );
+    assert.equal(await mockUpgradesRepo.findById("req-999"), null);
   });
 
   it("blocks duplicate active upgrade requests for the same VM", async () => {
-    const { mockVmsRepo, mockUpgradesRepo } = createMockRepos();
+    const { mockVmsRepo, mockUpgradesRepo, seedRequest } = createMockRepos();
     const provider = new SimulatedVmProvider(0);
-    const service = new UpgradesService(mockUpgradesRepo, mockVmsRepo, provider);
+    const service = new UpgradesService(mockUpgradesRepo, mockVmsRepo, provider, { assertOrganizationMember: async () => undefined });
 
-    await service.requestUpgrade("vm-123", {
-      customerId: "cust-abc",
-      cpuCores: 4,
-      ramGb: 8,
-      storageGb: 100,
-    });
+    await seedRequest();
 
     // Second request should throw ConflictException
     await assert.rejects(
       () =>
         service.requestUpgrade("vm-123", {
-          customerId: "cust-abc",
           cpuCores: 8,
           ramGb: 16,
           storageGb: 200,
-        }),
+        }, "cust-abc"),
       /An active upgrade request .* already exists for this VM/,
     );
   });
 
-  it("allows provider approval which applies resize and completes", async () => {
-    const { mockVmsRepo, mockUpgradesRepo, vm } = createMockRepos();
+  it("blocks provider approval until authoritative pricing and billing terms exist", async () => {
+    const { mockVmsRepo, mockUpgradesRepo, vm, seedRequest } = createMockRepos();
     const provider = new SimulatedVmProvider(0);
-    const service = new UpgradesService(mockUpgradesRepo, mockVmsRepo, provider);
+    const service = new UpgradesService(mockUpgradesRepo, mockVmsRepo, provider, { assertOrganizationMember: async () => undefined });
 
-    const req = await service.requestUpgrade("vm-123", {
-      customerId: "cust-abc",
-      cpuCores: 4,
-      ramGb: 8,
-      storageGb: 100,
-    });
+    const req = await seedRequest();
 
-    const result = await service.approveUpgrade(req.id, { providerId: "admin-provider" });
-
-    assert.equal(result.status, "COMPLETED");
-    assert.equal(result.approved_by, "admin-provider");
-    // Verify VM config was updated
-    assert.equal(vm.vm_config.cpuCores, 4);
-    assert.equal(vm.vm_config.ramGb, 8);
-    assert.equal(vm.vm_config.storageGb, 100);
-    // Verify VM state was restored to RUNNING
+    const providerUser = { userId: "admin-provider", role: "provider_admin" };
+    await assert.rejects(
+      () => service.approveUpgrade(req.id, providerUser),
+      /Resource-change approval requires an authoritative pricing and billing snapshot/,
+    );
+    assert.equal((await mockUpgradesRepo.findById(req.id)).status, "PENDING_APPROVAL");
+    assert.equal(vm.vm_config.cpuCores, 2);
+    await assert.rejects(
+      () => service.confirmUpgrade(req.id, "cust-abc"),
+      /Resource-change confirmation requires an authoritative pricing and billing snapshot/,
+    );
+    assert.equal(vm.vm_config.cpuCores, 2);
     assert.equal(vm.state, "RUNNING");
   });
 
   it("allows provider rejection without modifying VM configuration", async () => {
-    const { mockVmsRepo, mockUpgradesRepo, vm } = createMockRepos();
+    const { mockVmsRepo, mockUpgradesRepo, vm, seedRequest } = createMockRepos();
     const provider = new SimulatedVmProvider(0);
-    const service = new UpgradesService(mockUpgradesRepo, mockVmsRepo, provider);
+    const service = new UpgradesService(mockUpgradesRepo, mockVmsRepo, provider, { assertOrganizationMember: async () => undefined });
 
-    const req = await service.requestUpgrade("vm-123", {
-      customerId: "cust-abc",
-      cpuCores: 4,
-      ramGb: 8,
-      storageGb: 100,
-    });
+    const req = await seedRequest();
 
-    const rejected = await service.rejectUpgrade(req.id, {
-      providerId: "admin-provider",
-      reason: "High host load in cluster",
-    });
+    const rejected = await service.rejectUpgrade(req.id, { reason: "High host load in cluster" }, { userId: "admin-provider", role: "provider_admin" });
 
     assert.equal(rejected.status, "REJECTED");
     assert.equal(rejected.rejection_reason, "High host load in cluster");
@@ -351,7 +331,7 @@ describe("UpgradesService — Retry and Rollback behavior on failure", () => {
       },
     };
 
-    const service = new UpgradesService(mockUpgradesRepo, mockVmsRepo, failingProvider);
+    const service = new UpgradesService(mockUpgradesRepo, mockVmsRepo, failingProvider, { assertOrganizationMember: async () => undefined });
 
     const result = await service.applyResizeJob(requestStore);
 
