@@ -20,6 +20,20 @@ export type ChatSession = { id: string; title?: string | null; state?: string; c
 export type ChatMessage = { id: string; role: string; content: string; created_at?: string; createdAt?: string };
 export type ChatDetail = { session: ChatSession; messages: ChatMessage[]; requirements: Record<string, unknown> | null };
 export type Offer = Record<string, unknown> & { id: string; status?: string; currency?: string; finalPrice?: string; expiresAt?: string };
+export type FormalNegotiationConfig = {
+  templateId?: string;
+  organizationId?: string;
+  cpuCores?: number;
+  ramGb?: number;
+  storageGb?: number;
+  storageType?: string;
+  operatingSystem?: string;
+  bandwidthMbps?: number;
+  region?: string;
+  billingCycle: "hourly" | "daily" | "monthly";
+  rentalDurationDays: number;
+};
+export type NegotiationResult = { negotiationId: string; id?: string; state?: string; outcome: string; attempt: number; decision: Record<string, unknown>; offer: Offer | null; attempts?: unknown[] };
 export type Order = Record<string, unknown> & { id: string; status?: string; orderNumber?: string };
 export type Vm = Record<string, unknown> & { id: string; state?: string; hostname?: string; simulated_vm_id?: string };
 export type Invoice = Record<string, unknown> & { id: string; invoiceNumber?: string; status?: string; currency?: string; total?: string; amountPaid?: string };
@@ -30,6 +44,28 @@ export type Payment = Record<string, unknown>;
 export type UpgradeRequest = Record<string, unknown> & { id: string; status?: string };
 
 const pageParams = (page: number, pageSize: number) => ({ page, pageSize });
+const normalizeOffer = (value: Offer): Offer => {
+  const pricing = value.pricing && typeof value.pricing === "object" ? value.pricing as Record<string, unknown> : {};
+  return {
+    ...value,
+    basePrice: value.basePrice ?? pricing.basePrice,
+    discountPercent: value.discountPercent ?? pricing.discountPercent,
+    discountAmount: value.discountAmount ?? pricing.discountAmount,
+    finalPrice: value.finalPrice ?? pricing.finalPrice as string | undefined,
+    currency: value.currency ?? pricing.currency as string | undefined,
+    vmConfiguration: value.vmConfiguration ?? value.configuration,
+  };
+};
+const normalizeOrderResponse = (value: Record<string, unknown>): Order => {
+  const order = value.order && typeof value.order === "object" ? value.order as Order : value as Order;
+  const invoice = value.invoice && typeof value.invoice === "object" ? value.invoice as Record<string, unknown> : null;
+  return { ...order, ...(invoice?.id ? { invoiceId: invoice.id } : {}) };
+};
+const responseRows = <T,>(value: unknown): T[] => {
+  if (Array.isArray(value)) return value as T[];
+  if (value && typeof value === "object" && Array.isArray((value as { data?: unknown }).data)) return (value as { data: T[] }).data;
+  return [];
+};
 
 export const portalApi = {
   account: () => portalRequest<AccountProfile>("users/me"),
@@ -45,14 +81,17 @@ export const portalApi = {
   message: (id: string, content: string) => portalRequest<{ userMessage: ChatMessage; assistantMessage: ChatMessage; requirements: Record<string, unknown> | null }>(`chat/sessions/${id}/messages`, { method: "POST", body: { content } }),
   requirements: (id: string) => portalRequest<Record<string, unknown> | null>(`chat/sessions/${id}/requirements`),
   updateRequirements: (id: string, body: Record<string, unknown>) => portalRequest<Record<string, unknown>>(`chat/sessions/${id}/requirements`, { method: "PUT", body }),
-  offers: (page = 1, pageSize = 25, status?: string) => portalRequest<Page<Offer>>(`offers${queryString({ ...pageParams(page, pageSize), status })}`),
-  offer: (id: string) => portalRequest<Offer>(`offers/${id}`),
-  offerEvents: (id: string) => portalRequest<Record<string, unknown>[]>(`offers/${id}/events`),
+  startNegotiation: (chatSessionId: string, config: FormalNegotiationConfig, idempotencyKey: string = crypto.randomUUID()) => portalRequest<NegotiationResult>("negotiations", { method: "POST", body: { chatSessionId, ...config }, idempotencyKey }).then((result) => ({ ...result, offer: result.offer ? normalizeOffer(result.offer) : null })),
+  counterNegotiation: (sessionId: string, body: { requestedDiscountPercent?: string; requestedPrice?: string; reason?: string }, idempotencyKey: string = crypto.randomUUID()) => portalRequest<NegotiationResult>(`negotiations/${sessionId}/counter`, { method: "POST", body, idempotencyKey }).then((result) => ({ ...result, offer: result.offer ? normalizeOffer(result.offer) : null })),
+  negotiation: (sessionId: string) => portalRequest<NegotiationResult>(`negotiations/${sessionId}`).then((result) => ({ ...result, offer: result.offer ? normalizeOffer(result.offer) : null })),
+  offers: (page = 1, pageSize = 25, status?: string) => portalRequest<Page<Offer>>(`offers${queryString({ ...pageParams(page, pageSize), status })}`).then((result) => ({ ...result, data: result.data.map(normalizeOffer) })),
+  offer: (id: string) => portalRequest<Offer>(`offers/${id}`).then(normalizeOffer),
+  offerEvents: (id: string) => portalRequest<unknown>(`offers/${id}/events`).then((result) => responseRows<Record<string, unknown>>(result)),
   declineOffer: (id: string, reason?: string) => portalRequest<Offer>(`offers/${id}/decline`, { method: "POST", body: reason ? { reason } : {}, idempotencyKey: crypto.randomUUID() }),
   confirmOffer: (id: string) => portalRequest<{ order: Order; invoice: Invoice }>(`offers/${id}/confirm`, { method: "POST", body: {}, idempotencyKey: crypto.randomUUID() }),
   orders: (page = 1, pageSize = 25) => portalRequest<Page<Order>>(`orders${queryString(pageParams(page, pageSize))}`),
-  order: (id: string) => portalRequest<Order>(`orders/${id}`),
-  orderEvents: (id: string) => portalRequest<Record<string, unknown>[]>(`orders/${id}/events`),
+  order: (id: string) => portalRequest<Record<string, unknown>>(`orders/${id}`).then(normalizeOrderResponse),
+  orderEvents: (id: string) => portalRequest<unknown>(`orders/${id}/events`).then((result) => responseRows<Record<string, unknown>>(result)),
   vms: (customerId?: string) => portalRequest<Vm[]>(`vms${queryString({ customerId })}`),
   vm: (id: string, customerId?: string) => portalRequest<{ vm: Vm; events: Record<string, unknown>[] }>(`vms/${id}${queryString({ customerId })}`),
   vmAction: (id: string, action: "start" | "stop" | "restart" | "terminate", customerId: string) => portalRequest<Vm>(`vms/${id}/${action}`, { method: "POST", body: { customerId } }),
