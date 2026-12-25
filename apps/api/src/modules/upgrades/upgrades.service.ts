@@ -19,6 +19,7 @@ import {
   validateConfigurationChange,
   validateStorageSafety,
 } from "./upgrade-validator.js";
+import type { AuthenticatedPrincipal } from "../../common/auth/authenticated-principal.js";
 import type {
   CreateUpgradeRequestDto,
   ApproveUpgradeRequestDto,
@@ -196,9 +197,12 @@ export class UpgradesService {
 
   // ── Queries ───────────────────────────────────────────────────────────────
 
-  async getById(requestId: string): Promise<UpgradeRequestRow> {
+  async getById(requestId: string, principal?: AuthenticatedPrincipal): Promise<UpgradeRequestRow> {
     const req = await this.repo.findById(requestId);
     if (!req) throw new NotFoundException(`Upgrade request ${requestId} not found`);
+    if (principal && principal.role === "customer" && req.customer_id !== principal.userId) {
+      throw new ForbiddenException("You do not own this upgrade request");
+    }
     return req;
   }
 

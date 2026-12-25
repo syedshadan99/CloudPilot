@@ -14,7 +14,7 @@ import { APP_CONFIG, type AppConfig } from "../../../config/index.js";
 import type { AuthenticatedPrincipal } from "../../../common/auth/authenticated-principal.js";
 import type { EmailMessage } from "./email-delivery.service.js";
 import { EMAIL_DELIVERY, type EmailDelivery } from "./email-delivery.service.js";
-import { IdentityRepository, type AccountRow, type UserRow } from "../repositories/identity.repository.js";
+import { IdentityRepository, type AccountRow, type OrganizationMembershipSummary, type UserRow } from "../repositories/identity.repository.js";
 import type { EmailCredentialDto, LoginDto, RegisterDto, ResetPasswordDto, TokenCredentialDto, UpdateProfileDto } from "../dto/index.js";
 import { PasswordService } from "./password.service.js";
 import { generateToken, hashToken } from "./token.service.js";
@@ -123,7 +123,10 @@ export class IdentityService {
   async currentAccount(userId: string): Promise<ReturnType<IdentityService["publicAccount"]>> {
     const account = await this.repo.findAccount(userId);
     if (!account || account.status !== "active") throw new UnauthorizedException("Authentication required");
-    return this.publicAccount(account);
+    const memberships = account.role !== "customer" && typeof this.repo.findMembershipsForUser === "function"
+      ? await this.repo.findMembershipsForUser(userId)
+      : [];
+    return this.publicAccount(account, memberships);
   }
 
   async verifyEmail(dto: TokenCredentialDto) {
@@ -175,7 +178,10 @@ export class IdentityService {
     }
     const updated = await this.repo.updateProfile(userId, dto);
     if (!updated) throw new InternalServerErrorException("Profile update failed");
-    return this.publicAccount(updated);
+    const memberships = updated.role !== "customer" && typeof this.repo.findMembershipsForUser === "function"
+      ? await this.repo.findMembershipsForUser(userId)
+      : [];
+    return this.publicAccount(updated, memberships);
   }
 
   async assertActiveCustomer(userId: string): Promise<void> {
@@ -207,7 +213,7 @@ export class IdentityService {
     };
   }
 
-  private publicAccount(account: AccountRow) {
+  private publicAccount(account: AccountRow, memberships: OrganizationMembershipSummary[] = []) {
     return {
       ...this.publicUser(account),
       profile: account.role === "customer" ? {
@@ -217,6 +223,11 @@ export class IdentityService {
         preferredCurrency: account.preferred_currency,
         billingEmail: account.billing_email,
         timezone: account.timezone,
+      } : memberships[0] ? {
+        organizationId: memberships[0].id,
+        organizationName: memberships[0].name,
+        memberRole: memberships[0].memberRole,
+        organizations: memberships,
       } : null,
     };
   }

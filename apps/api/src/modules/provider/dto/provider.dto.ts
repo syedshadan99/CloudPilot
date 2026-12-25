@@ -75,6 +75,11 @@ export class ProviderReportQueryDto {
   invoiceStatus?: string;
 
   @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  upgradeStatus?: string;
+
+  @IsOptional()
   @Matches(UUID_SHAPE)
   customerId?: string;
 

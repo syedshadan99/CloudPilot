@@ -18,6 +18,12 @@ export interface UserRow {
   updated_at: Date;
 }
 
+export interface OrganizationMembershipSummary {
+  id: string;
+  name: string;
+  memberRole: string;
+}
+
 export interface AccountRow extends UserRow {
   organization_id: string | null;
   company_name: string | null;
@@ -307,5 +313,17 @@ export class IdentityRepository {
       [userId, organizationId],
     );
     return result.rows[0];
+  }
+
+  async findMembershipsForUser(userId: string): Promise<OrganizationMembershipSummary[]> {
+    const result = await this.db.query<{ id: string; name: string; member_role: string }>(
+      `SELECT o.id, o.name, om.member_role
+       FROM organization_members om
+       JOIN organizations o ON o.id = om.organization_id AND o.status = 'active'
+       WHERE om.user_id = $1
+       ORDER BY om.joined_at ASC, o.id ASC`,
+      [userId],
+    );
+    return result.rows.map((row) => ({ id: row.id, name: row.name, memberRole: row.member_role }));
   }
 }

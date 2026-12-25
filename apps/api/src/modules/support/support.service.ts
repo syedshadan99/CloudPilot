@@ -34,15 +34,22 @@ export class SupportService {
     id: string,
     actorId: string,
     role = "CUSTOMER",
+    organizationId?: string,
   ): Promise<{ ticket: SupportTicketRow; messages: SupportTicketMessageRow[] }> {
     const ticket = await this.repo.findById(id);
     if (!ticket) {
       throw new NotFoundException(`Support ticket ${id} not found`);
     }
 
-    // Customer can only view their own tickets
-    if (role.toUpperCase() === "CUSTOMER" && ticket.customer_id !== actorId) {
-      throw new ForbiddenException("You do not have access to this support ticket");
+    if (role.toUpperCase() === "CUSTOMER") {
+      if (ticket.customer_id !== actorId) {
+        throw new ForbiddenException("You do not have access to this support ticket");
+      }
+    } else if (organizationId && typeof this.repo.isTicketInOrganization === "function") {
+      const allowed = await this.repo.isTicketInOrganization(id, organizationId);
+      if (!allowed) {
+        throw new ForbiddenException("Support ticket does not belong to this organization");
+      }
     }
 
     const messages = await this.repo.listMessages(id);
@@ -52,13 +59,16 @@ export class SupportService {
   async listTickets(
     actorId: string,
     role = "CUSTOMER",
-    filters?: { status?: string; assignedTo?: string; priority?: string },
+    filters?: { status?: string; assignedTo?: string; priority?: string; organizationId?: string },
   ): Promise<SupportTicketRow[]> {
     if (role.toUpperCase() === "CUSTOMER") {
       return this.repo.listByCustomer(actorId);
     }
 
     if (role.toUpperCase() === "PROVIDER") {
+      if (filters?.organizationId && typeof this.repo.listByOrganization === "function") {
+        return this.repo.listByOrganization(filters.organizationId, filters);
+      }
       return this.repo.listAll(filters);
     }
 
@@ -68,17 +78,22 @@ export class SupportService {
   async addMessage(
     id: string,
     dto: AddTicketMessageDto,
+    organizationId?: string,
   ): Promise<SupportTicketMessageRow> {
     const ticket = await this.repo.findById(id);
     if (!ticket) {
       throw new NotFoundException(`Support ticket ${id} not found`);
     }
 
-    if (
-      dto.senderRole.toUpperCase() === "CUSTOMER" &&
-      ticket.customer_id !== dto.senderId
-    ) {
-      throw new ForbiddenException("You cannot reply to a ticket you do not own");
+    if (dto.senderRole.toUpperCase() === "CUSTOMER") {
+      if (ticket.customer_id !== dto.senderId) {
+        throw new ForbiddenException("You cannot reply to a ticket you do not own");
+      }
+    } else if (organizationId && typeof this.repo.isTicketInOrganization === "function") {
+      const allowed = await this.repo.isTicketInOrganization(id, organizationId);
+      if (!allowed) {
+        throw new ForbiddenException("Support ticket does not belong to this organization");
+      }
     }
 
     if (ticket.status === TicketStatus.CLOSED) {
@@ -92,7 +107,6 @@ export class SupportService {
       message: dto.message,
     });
 
-    // Auto-transition to IN_PROGRESS if customer replies while waiting
     if (
       dto.senderRole.toUpperCase() === "CUSTOMER" &&
       ticket.status === TicketStatus.WAITING_ON_CUSTOMER
@@ -106,6 +120,7 @@ export class SupportService {
   async updateStatus(
     id: string,
     dto: UpdateTicketStatusDto,
+    organizationId?: string,
   ): Promise<SupportTicketRow> {
     const ticket = await this.repo.findById(id);
     if (!ticket) {
@@ -123,9 +138,13 @@ export class SupportService {
       if (ticket.customer_id !== dto.actorId) {
         throw new ForbiddenException("You do not own this ticket");
       }
-      // Customers may only close their tickets
       if (dto.status !== TicketStatus.CLOSED) {
         throw new ForbiddenException("Customers can only close their support tickets");
+      }
+    } else if (organizationId && typeof this.repo.isTicketInOrganization === "function") {
+      const allowed = await this.repo.isTicketInOrganization(id, organizationId);
+      if (!allowed) {
+        throw new ForbiddenException("Support ticket does not belong to this organization");
       }
     }
 
@@ -141,10 +160,17 @@ export class SupportService {
   async assignTicket(
     id: string,
     dto: AssignTicketDto,
+    organizationId?: string,
   ): Promise<SupportTicketRow> {
     const ticket = await this.repo.findById(id);
     if (!ticket) {
       throw new NotFoundException(`Support ticket ${id} not found`);
+    }
+    if (organizationId && typeof this.repo.isTicketInOrganization === "function") {
+      const allowed = await this.repo.isTicketInOrganization(id, organizationId);
+      if (!allowed) {
+        throw new ForbiddenException("Support ticket does not belong to this organization");
+      }
     }
 
     const updated = await this.repo.assignTicket(id, dto.assignedTo);

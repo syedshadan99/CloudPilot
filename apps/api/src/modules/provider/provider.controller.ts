@@ -24,7 +24,11 @@ export class ProviderController {
   @Post("deals/:id/override") override(@CurrentUser() user: AuthenticatedPrincipal, @Param("id", new UuidShapePipe()) id: string, @Query() query: ProviderReportQueryDto, @Body() dto: ProviderOverrideDto, @Headers("idempotency-key") idempotencyKey?: string) { return this.provider.overrideDeal(user, query.organizationId, id, dto, idempotencyKey ?? ""); }
   @Get("orders") orders(@CurrentUser() user: AuthenticatedPrincipal, @Query() query: ProviderReportQueryDto) { return this.provider.listOrders(user, query); }
   @Get("vms") vms(@CurrentUser() user: AuthenticatedPrincipal, @Query() query: ProviderReportQueryDto) { return this.provider.listVms(user, query); }
+  @Get("vms/:id") vm(@CurrentUser() user: AuthenticatedPrincipal, @Param("id", new UuidShapePipe()) id: string, @Query() query: ProviderReportQueryDto) { return this.provider.getVm(user, query.organizationId, id); }
   @Get("invoices") invoices(@CurrentUser() user: AuthenticatedPrincipal, @Query() query: ProviderReportQueryDto) { return this.provider.listInvoices(user, query); }
+  @Get("invoices/:id") invoice(@CurrentUser() user: AuthenticatedPrincipal, @Param("id", new UuidShapePipe()) id: string, @Query() query: ProviderReportQueryDto) { return this.provider.getInvoice(user, query.organizationId, id); }
+  @Get("team") team(@CurrentUser() user: AuthenticatedPrincipal, @Query() query: ProviderReportQueryDto) { return this.provider.listTeam(user, query); }
+  @Get("upgrade-requests") upgradeRequests(@CurrentUser() user: AuthenticatedPrincipal, @Query() query: ProviderReportQueryDto) { return this.provider.listUpgradeRequests(user, query); }
   @Get("pricing/history") pricing(@CurrentUser() user: AuthenticatedPrincipal, @Query() query: ProviderReportQueryDto) { return this.provider.pricingHistory(user, query); }
   @Get("pricing/history/:id") pricingVersion(@CurrentUser() user: AuthenticatedPrincipal, @Param("id", new UuidShapePipe()) id: string, @Query() query: ProviderReportQueryDto) { return this.provider.pricingVersion(user, query.organizationId, id); }
   @Get("activity") activity(@CurrentUser() user: AuthenticatedPrincipal, @Query() query: ProviderReportQueryDto) { return this.provider.activity(user, query); }

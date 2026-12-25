@@ -334,17 +334,159 @@ export class ProviderRepository {
 
   async activity(organizationId: string, query: Query, page = 1, pageSize = 25): Promise<PageResult<Record<string, unknown>>> {
     const values: unknown[] = [organizationId];
-    const filters = ["organization_id = $1"];
-    if (query.from) { values.push(query.from); filters.push(`created_at >= $${values.length}`); }
-    if (query.to) { values.push(query.to); filters.push(`created_at < $${values.length}`); }
-    const count = await this.db.query<{ count: string }>(`SELECT count(*)::text AS count FROM audit_logs WHERE ${filters.join(" AND ")}`, values);
+    const filters = ["al.organization_id = $1"];
+    if (query.from) { values.push(query.from); filters.push(`al.created_at >= $${values.length}`); }
+    if (query.to) { values.push(query.to); filters.push(`al.created_at < $${values.length}`); }
+    const count = await this.db.query<{ count: string }>(`SELECT count(*)::text AS count FROM audit_logs al WHERE ${filters.join(" AND ")}`, values);
     const result = await this.db.query<Record<string, unknown>>(
-      `SELECT id, action AS event_type, entity_type, entity_id, reason, new_data, created_at
-       FROM audit_logs WHERE ${filters.join(" AND ")}
-       ORDER BY created_at DESC, id DESC LIMIT $${values.length + 1} OFFSET $${values.length + 2}`,
+      `SELECT al.id, al.actor_id, u.full_name AS actor_name, u.email AS actor_email,
+              al.action AS event_type, al.entity_type, al.entity_id,
+              al.old_data, al.new_data, al.reason, al.created_at
+       FROM audit_logs al
+       LEFT JOIN users u ON u.id = al.actor_id
+       WHERE ${filters.join(" AND ")}
+       ORDER BY al.created_at DESC, al.id DESC LIMIT $${values.length + 1} OFFSET $${values.length + 2}`,
       [...values, pageSize, (page - 1) * pageSize],
     );
     return { rows: result.rows, total: Number(count.rows[0]?.count ?? 0) };
+  }
+
+  async getVm(organizationId: string, vmId: string) {
+    const vmResult = await this.db.query<Record<string, unknown>>(
+      `SELECT vm.id, vm.order_id, vm.customer_id, u.full_name AS customer_name, u.email AS customer_email,
+              vm.state, vm.simulated_vm_id, vm.hostname, vm.created_at, vm.updated_at, vm.started_at,
+              vm.stopped_at, vm.terminated_at, vm.access_granted_at, vm.vm_config, vm.cpu_cores,
+              vm.ram_gb, vm.storage_gb, vm.operating_system, vm.region, o.order_number,
+              pj.status AS provisioning_status, pj.last_error AS provisioning_error
+       FROM virtual_machines vm
+       JOIN orders o ON o.id = vm.order_id
+       JOIN users u ON u.id = vm.customer_id
+       LEFT JOIN provisioning_jobs pj ON pj.order_id = o.id
+       WHERE vm.id = $1 AND o.organization_id = $2`,
+      [vmId, organizationId],
+    );
+    const vm = vmResult.rows[0];
+    if (!vm) return undefined;
+    const [events, history, upgrades] = await Promise.all([
+      this.db.query(
+        `SELECT vse.id, vse.actor_id, u.full_name AS actor_name, vse.from_state, vse.to_state, vse.action, vse.note, vse.created_at
+         FROM vm_state_events vse
+         LEFT JOIN users u ON u.id = vse.actor_id
+         WHERE vse.vm_id = $1
+         ORDER BY vse.created_at DESC, vse.id DESC LIMIT 50`,
+        [vmId],
+      ),
+      this.db.query(
+        `SELECT id, upgrade_request_id, version_number, configuration, effective_from, effective_to
+         FROM vm_configuration_history
+         WHERE vm_id = $1
+         ORDER BY version_number DESC`,
+        [vmId],
+      ),
+      this.db.query(
+        `SELECT ur.id, ur.customer_id, ur.previous_configuration, ur.requested_configuration,
+                ur.status, ur.price_difference, ur.currency, ur.requested_at, ur.approved_at,
+                ur.effective_at, ur.rejection_reason
+         FROM upgrade_requests ur
+         WHERE ur.vm_id = $1
+         ORDER BY ur.requested_at DESC LIMIT 20`,
+        [vmId],
+      ),
+    ]);
+    return {
+      vm,
+      stateEvents: events.rows,
+      configurationHistory: history.rows,
+      upgradeRequests: upgrades.rows,
+    };
+  }
+
+  async getInvoice(organizationId: string, invoiceId: string) {
+    const cte = this.invoiceAllocationCte();
+    const alloc = await this.db.query<InvoiceAllocationRow & { order_id: string | null }>(
+      `${cte} SELECT a.*, i.order_id
+       FROM allocations a
+       JOIN invoices i ON i.id = a.id
+       WHERE a.id = $1 AND a.organization_id = $2`,
+      [invoiceId, organizationId],
+    );
+    const row = alloc.rows[0];
+    if (!row) return undefined;
+    const items = row.order_id
+      ? (await this.db.query(
+          `SELECT id, line_number, item_type, description, quantity, unit_price, amount
+           FROM invoice_items WHERE invoice_id = $1 ORDER BY line_number ASC`,
+          [invoiceId],
+        )).rows
+      : (await this.db.query(
+          `SELECT ii.id, ii.line_number, ii.item_type, ii.description, ii.quantity, ii.unit_price, ii.amount
+           FROM invoice_items ii
+           JOIN charge_ledger_entries cle ON cle.id = ii.charge_ledger_id
+           JOIN virtual_machines vm ON vm.id = cle.vm_id
+           JOIN orders o ON o.id = vm.order_id
+           WHERE ii.invoice_id = $1 AND o.organization_id = $2
+           ORDER BY ii.line_number ASC`,
+          [invoiceId, organizationId],
+        )).rows;
+    const payments = row.attribution_scope === "single_provider"
+      ? (await this.db.query(
+          `SELECT id, payment_reference, amount, currency, status, submitted_at, verified_at
+           FROM payment_records WHERE invoice_id = $1 ORDER BY submitted_at DESC`,
+          [invoiceId],
+        )).rows
+      : [];
+    return { invoice: row, items, payments };
+  }
+
+  async listTeam(organizationId: string, page: number, pageSize: number): Promise<PageResult<Record<string, unknown>>> {
+    const count = await this.db.query<{ count: string }>(
+      `SELECT count(*)::text AS count FROM organization_members WHERE organization_id = $1`,
+      [organizationId],
+    );
+    const rows = await this.db.query<Record<string, unknown>>(
+      `SELECT om.user_id AS id, u.full_name, u.email, u.role, u.status,
+              om.member_role, om.joined_at, u.last_login_at
+       FROM organization_members om
+       JOIN users u ON u.id = om.user_id
+       WHERE om.organization_id = $1
+       ORDER BY om.joined_at ASC, u.full_name ASC
+       LIMIT $2 OFFSET $3`,
+      [organizationId, pageSize, (page - 1) * pageSize],
+    );
+    return { rows: rows.rows, total: Number(count.rows[0]?.count ?? 0) };
+  }
+
+  async listUpgradeRequests(organizationId: string, page: number, pageSize: number, status?: string): Promise<PageResult<Record<string, unknown>>> {
+    const values: unknown[] = [organizationId];
+    const filters = ["o.organization_id = $1"];
+    if (status) {
+      values.push(status);
+      filters.push(`ur.status = $${values.length}`);
+    }
+    const count = await this.db.query<{ count: string }>(
+      `SELECT count(*)::text AS count
+       FROM upgrade_requests ur
+       JOIN virtual_machines vm ON vm.id = ur.vm_id
+       JOIN orders o ON o.id = vm.order_id
+       WHERE ${filters.join(" AND ")}`,
+      values,
+    );
+    const rows = await this.db.query<Record<string, unknown>>(
+      `SELECT ur.id, ur.customer_id, u.full_name AS customer_name, u.email AS customer_email,
+              ur.vm_id, vm.hostname, vm.simulated_vm_id, vm.state AS vm_state,
+              ur.previous_configuration, ur.requested_configuration, ur.status,
+              ur.price_difference, ur.currency, ur.requested_at, ur.approved_at,
+              ur.effective_at, ur.rejection_reason
+       FROM upgrade_requests ur
+       JOIN virtual_machines vm ON vm.id = ur.vm_id
+       JOIN orders o ON o.id = vm.order_id
+       JOIN users u ON u.id = ur.customer_id
+       WHERE ${filters.join(" AND ")}
+       ORDER BY ur.requested_at DESC, ur.id DESC
+       LIMIT $${values.length + 1} OFFSET $${values.length + 2}`,
+      [...values, pageSize, (page - 1) * pageSize],
+    );
+    return { rows: rows.rows, total: Number(count.rows[0]?.count ?? 0) };
   }
 
   async dashboardCounts(organizationId: string, query: Query) {
@@ -456,7 +598,25 @@ export class ProviderRepository {
     if (query.to) { values.push(query.to); conditions.push(`vm.created_at < $${values.length}`); }
     const states = await this.db.query<{ state: string; count: number }>(`SELECT vm.state, count(*)::int AS count FROM virtual_machines vm JOIN orders o ON o.id = vm.order_id WHERE ${conditions.join(" AND ")} GROUP BY vm.state ORDER BY vm.state`, values);
     const failures = await this.db.query(`SELECT count(*)::int AS count FROM provisioning_jobs pj JOIN orders o ON o.id = pj.order_id WHERE o.organization_id = $1 AND pj.status = 'FAILED'${query.from ? ` AND pj.created_at >= $2` : ""}${query.to ? ` AND pj.created_at < $${query.from ? 3 : 2}` : ""}`, [organizationId, ...(query.from ? [query.from] : []), ...(query.to ? [query.to] : [])]);
-    return { stateDistribution: states.rows, activeVirtualMachines: Number(states.rows.find((row) => row.state === "RUNNING")?.count ?? 0), provisioningFailures: Number(failures.rows[0]?.count ?? 0) };
+    const usageValues: unknown[] = [organizationId];
+    const usageWhere = ["o.organization_id = $1"];
+    if (query.from) { usageValues.push(query.from); usageWhere.push(`ur.period_start >= $${usageValues.length}`); }
+    if (query.to) { usageValues.push(query.to); usageWhere.push(`ur.period_start < $${usageValues.length}`); }
+    const usageTrend = await this.db.query(
+      `SELECT date_trunc('day', ur.period_start AT TIME ZONE 'UTC')::date AS period,
+              ROUND(AVG(ur.cpu_percent), 2)::text AS avg_cpu_percent,
+              ROUND(AVG(ur.ram_percent), 2)::text AS avg_ram_percent,
+              ROUND(AVG(ur.cpu_percent), 2)::text AS amount,
+              count(*)::int AS sample_count
+       FROM usage_records ur
+       JOIN virtual_machines vm ON vm.id = ur.vm_id
+       JOIN orders o ON o.id = vm.order_id
+       WHERE ${usageWhere.join(" AND ")}
+       GROUP BY period
+       ORDER BY period ASC LIMIT 60`,
+      usageValues,
+    );
+    return { stateDistribution: states.rows, activeVirtualMachines: Number(states.rows.find((row) => row.state === "RUNNING")?.count ?? 0), provisioningFailures: Number(failures.rows[0]?.count ?? 0), usageTrend: usageTrend.rows };
   }
 
   private dealFilters(organizationId: string, query: Query) {

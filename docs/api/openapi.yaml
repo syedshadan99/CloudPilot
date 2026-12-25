@@ -42,11 +42,6 @@ paths:
       parameters:
         - name: actorId
           in: query
-          required: true
-          schema:
-            type: string
-        - name: role
-          in: query
           schema:
             type: string
         - name: entityType
@@ -84,15 +79,13 @@ paths:
       operationId: AuditController_append
       summary: POST /api/v1/audit/logs
       description: Implemented by apps/api/src/modules/audit/audit.controller.ts (AuditController.append).
+      x-cloudpilot-roles:
+        - provider_admin
+        - provider_staff
       security:
         - cookieSession: []
       parameters:
         - name: actorId
-          in: query
-          required: true
-          schema:
-            type: string
-        - name: role
           in: query
           schema:
             type: string
@@ -157,11 +150,6 @@ paths:
             type: string
             format: uuid
         - name: actorId
-          in: query
-          required: true
-          schema:
-            type: string
-        - name: role
           in: query
           schema:
             type: string
@@ -1082,6 +1070,9 @@ paths:
       operationId: NotificationsController_create
       summary: POST /api/v1/notifications
       description: Implemented by apps/api/src/modules/notifications/notifications.controller.ts (NotificationsController.create).
+      x-cloudpilot-roles:
+        - provider_admin
+        - provider_staff
       security:
         - cookieSession: []
       parameters:
@@ -1783,6 +1774,10 @@ paths:
           in: query
           schema:
             type: string
+        - name: upgradeStatus
+          in: query
+          schema:
+            type: string
         - name: customerId
           in: query
           schema:
@@ -1889,6 +1884,10 @@ paths:
           schema:
             type: string
         - name: invoiceStatus
+          in: query
+          schema:
+            type: string
+        - name: upgradeStatus
           in: query
           schema:
             type: string
@@ -2018,6 +2017,10 @@ paths:
           in: query
           schema:
             type: string
+        - name: upgradeStatus
+          in: query
+          schema:
+            type: string
         - name: customerId
           in: query
           schema:
@@ -2132,6 +2135,10 @@ paths:
           schema:
             type: string
         - name: invoiceStatus
+          in: query
+          schema:
+            type: string
+        - name: upgradeStatus
           in: query
           schema:
             type: string
@@ -2262,6 +2269,10 @@ paths:
           in: query
           schema:
             type: string
+        - name: upgradeStatus
+          in: query
+          schema:
+            type: string
         - name: customerId
           in: query
           schema:
@@ -2383,6 +2394,10 @@ paths:
           in: query
           schema:
             type: string
+        - name: upgradeStatus
+          in: query
+          schema:
+            type: string
         - name: customerId
           in: query
           schema:
@@ -2501,6 +2516,10 @@ paths:
           schema:
             type: string
         - name: invoiceStatus
+          in: query
+          schema:
+            type: string
+        - name: upgradeStatus
           in: query
           schema:
             type: string
@@ -2637,6 +2656,10 @@ paths:
           in: query
           schema:
             type: string
+        - name: upgradeStatus
+          in: query
+          schema:
+            type: string
         - name: customerId
           in: query
           schema:
@@ -2763,6 +2786,10 @@ paths:
           in: query
           schema:
             type: string
+        - name: upgradeStatus
+          in: query
+          schema:
+            type: string
         - name: customerId
           in: query
           schema:
@@ -2885,6 +2912,10 @@ paths:
           in: query
           schema:
             type: string
+        - name: upgradeStatus
+          in: query
+          schema:
+            type: string
         - name: customerId
           in: query
           schema:
@@ -2993,6 +3024,10 @@ paths:
           schema:
             type: string
         - name: invoiceStatus
+          in: query
+          schema:
+            type: string
+        - name: upgradeStatus
           in: query
           schema:
             type: string
@@ -3107,6 +3142,10 @@ paths:
           in: query
           schema:
             type: string
+        - name: upgradeStatus
+          in: query
+          schema:
+            type: string
         - name: customerId
           in: query
           schema:
@@ -3215,6 +3254,10 @@ paths:
           schema:
             type: string
         - name: invoiceStatus
+          in: query
+          schema:
+            type: string
+        - name: upgradeStatus
           in: query
           schema:
             type: string
@@ -3329,6 +3372,10 @@ paths:
           in: query
           schema:
             type: string
+        - name: upgradeStatus
+          in: query
+          schema:
+            type: string
         - name: customerId
           in: query
           schema:
@@ -3437,6 +3484,10 @@ paths:
           schema:
             type: string
         - name: invoiceStatus
+          in: query
+          schema:
+            type: string
+        - name: upgradeStatus
           in: query
           schema:
             type: string
@@ -3551,6 +3602,10 @@ paths:
           in: query
           schema:
             type: string
+        - name: upgradeStatus
+          in: query
+          schema:
+            type: string
         - name: customerId
           in: query
           schema:
@@ -3662,6 +3717,10 @@ paths:
           in: query
           schema:
             type: string
+        - name: upgradeStatus
+          in: query
+          schema:
+            type: string
         - name: customerId
           in: query
           schema:
@@ -3769,6 +3828,10 @@ paths:
           schema:
             type: string
         - name: invoiceStatus
+          in: query
+          schema:
+            type: string
+        - name: upgradeStatus
           in: query
           schema:
             type: string
@@ -3898,6 +3961,10 @@ paths:
           in: query
           schema:
             type: string
+        - name: upgradeStatus
+          in: query
+          schema:
+            type: string
         - name: customerId
           in: query
           schema:
@@ -4013,6 +4080,10 @@ paths:
           schema:
             type: string
         - name: invoiceStatus
+          in: query
+          schema:
+            type: string
+        - name: upgradeStatus
           in: query
           schema:
             type: string
@@ -4141,6 +4212,10 @@ paths:
           schema:
             type: string
         - name: invoiceStatus
+          in: query
+          schema:
+            type: string
+        - name: upgradeStatus
           in: query
           schema:
             type: string
@@ -4277,6 +4352,10 @@ paths:
           in: query
           schema:
             type: string
+        - name: upgradeStatus
+          in: query
+          schema:
+            type: string
         - name: customerId
           in: query
           schema:
@@ -4394,6 +4473,10 @@ paths:
           in: query
           schema:
             type: string
+        - name: upgradeStatus
+          in: query
+          schema:
+            type: string
         - name: customerId
           in: query
           schema:
@@ -4507,6 +4590,10 @@ paths:
           in: query
           schema:
             type: string
+        - name: upgradeStatus
+          in: query
+          schema:
+            type: string
         - name: customerId
           in: query
           schema:
@@ -4615,6 +4702,10 @@ paths:
           schema:
             type: string
         - name: invoiceStatus
+          in: query
+          schema:
+            type: string
+        - name: upgradeStatus
           in: query
           schema:
             type: string
@@ -4735,6 +4826,10 @@ paths:
           in: query
           schema:
             type: string
+        - name: upgradeStatus
+          in: query
+          schema:
+            type: string
         - name: customerId
           in: query
           schema:
@@ -4851,6 +4946,10 @@ paths:
           schema:
             type: string
         - name: invoiceStatus
+          in: query
+          schema:
+            type: string
+        - name: upgradeStatus
           in: query
           schema:
             type: string
@@ -4977,6 +5076,10 @@ paths:
           in: query
           schema:
             type: string
+        - name: upgradeStatus
+          in: query
+          schema:
+            type: string
         - name: customerId
           in: query
           schema:
@@ -5028,6 +5131,129 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+  /api/v1/provider/invoices/{id}:
+    get:
+      tags:
+        - Provider
+      operationId: ProviderController_invoice
+      summary: GET /api/v1/provider/invoices/{id}
+      description: Implemented by apps/api/src/modules/provider/provider.controller.ts (ProviderController.invoice).
+      x-cloudpilot-roles:
+        - provider_admin
+        - provider_staff
+      security:
+        - cookieSession: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: organizationId
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: from
+          in: query
+          schema:
+            type: string
+            format: date-time
+          description: UTC inclusive lower bound.
+        - name: to
+          in: query
+          schema:
+            type: string
+            format: date-time
+          description: UTC exclusive upper bound; custom windows require both from and to and are limited to 366 days.
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: pageSize
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 25
+        - name: status
+          in: query
+          schema:
+            type: string
+        - name: orderStatus
+          in: query
+          schema:
+            type: string
+        - name: vmState
+          in: query
+          schema:
+            type: string
+        - name: invoiceStatus
+          in: query
+          schema:
+            type: string
+        - name: upgradeStatus
+          in: query
+          schema:
+            type: string
+        - name: customerId
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: pricingVersionId
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: vmTemplateId
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: currency
+          in: query
+          schema:
+            type: string
+            pattern: ^[A-Z]{3}$
+        - name: billingCycle
+          in: query
+          schema:
+            type: string
+            enum:
+              - hourly
+              - daily
+              - monthly
+        - name: minDiscountPercent
+          in: query
+          schema:
+            type: string
+            pattern: ^(?:0|[1-9]\d{0,14})(?:\.\d{1,4})?$
+        - name: maxDiscountPercent
+          in: query
+          schema:
+            type: string
+            pattern: ^(?:0|[1-9]\d{0,14})(?:\.\d{1,4})?$
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JsonObject"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
   /api/v1/provider/negotiation-policies:
     get:
       tags:
@@ -5085,6 +5311,10 @@ paths:
           schema:
             type: string
         - name: invoiceStatus
+          in: query
+          schema:
+            type: string
+        - name: upgradeStatus
           in: query
           schema:
             type: string
@@ -5194,6 +5424,10 @@ paths:
           schema:
             type: string
         - name: invoiceStatus
+          in: query
+          schema:
+            type: string
+        - name: upgradeStatus
           in: query
           schema:
             type: string
@@ -5323,6 +5557,10 @@ paths:
           in: query
           schema:
             type: string
+        - name: upgradeStatus
+          in: query
+          schema:
+            type: string
         - name: customerId
           in: query
           schema:
@@ -5437,6 +5675,10 @@ paths:
           schema:
             type: string
         - name: invoiceStatus
+          in: query
+          schema:
+            type: string
+        - name: upgradeStatus
           in: query
           schema:
             type: string
@@ -5567,6 +5809,10 @@ paths:
           in: query
           schema:
             type: string
+        - name: upgradeStatus
+          in: query
+          schema:
+            type: string
         - name: customerId
           in: query
           schema:
@@ -5688,6 +5934,10 @@ paths:
           in: query
           schema:
             type: string
+        - name: upgradeStatus
+          in: query
+          schema:
+            type: string
         - name: customerId
           in: query
           schema:
@@ -5801,6 +6051,10 @@ paths:
           schema:
             type: string
         - name: invoiceStatus
+          in: query
+          schema:
+            type: string
+        - name: upgradeStatus
           in: query
           schema:
             type: string
@@ -5927,6 +6181,10 @@ paths:
           schema:
             type: string
         - name: invoiceStatus
+          in: query
+          schema:
+            type: string
+        - name: upgradeStatus
           in: query
           schema:
             type: string
@@ -6059,6 +6317,10 @@ paths:
           in: query
           schema:
             type: string
+        - name: upgradeStatus
+          in: query
+          schema:
+            type: string
         - name: customerId
           in: query
           schema:
@@ -6182,6 +6444,10 @@ paths:
           in: query
           schema:
             type: string
+        - name: upgradeStatus
+          in: query
+          schema:
+            type: string
         - name: customerId
           in: query
           schema:
@@ -6293,6 +6559,10 @@ paths:
           in: query
           schema:
             type: string
+        - name: upgradeStatus
+          in: query
+          schema:
+            type: string
         - name: customerId
           in: query
           schema:
@@ -6401,6 +6671,10 @@ paths:
           schema:
             type: string
         - name: invoiceStatus
+          in: query
+          schema:
+            type: string
+        - name: upgradeStatus
           in: query
           schema:
             type: string
@@ -6521,6 +6795,10 @@ paths:
           in: query
           schema:
             type: string
+        - name: upgradeStatus
+          in: query
+          schema:
+            type: string
         - name: customerId
           in: query
           schema:
@@ -6574,6 +6852,236 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+  /api/v1/provider/team:
+    get:
+      tags:
+        - Provider
+      operationId: ProviderController_team
+      summary: GET /api/v1/provider/team
+      description: Implemented by apps/api/src/modules/provider/provider.controller.ts (ProviderController.team).
+      x-cloudpilot-roles:
+        - provider_admin
+        - provider_staff
+      security:
+        - cookieSession: []
+      parameters:
+        - name: organizationId
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: from
+          in: query
+          schema:
+            type: string
+            format: date-time
+          description: UTC inclusive lower bound.
+        - name: to
+          in: query
+          schema:
+            type: string
+            format: date-time
+          description: UTC exclusive upper bound; custom windows require both from and to and are limited to 366 days.
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: pageSize
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 25
+        - name: status
+          in: query
+          schema:
+            type: string
+        - name: orderStatus
+          in: query
+          schema:
+            type: string
+        - name: vmState
+          in: query
+          schema:
+            type: string
+        - name: invoiceStatus
+          in: query
+          schema:
+            type: string
+        - name: upgradeStatus
+          in: query
+          schema:
+            type: string
+        - name: customerId
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: pricingVersionId
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: vmTemplateId
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: currency
+          in: query
+          schema:
+            type: string
+            pattern: ^[A-Z]{3}$
+        - name: billingCycle
+          in: query
+          schema:
+            type: string
+            enum:
+              - hourly
+              - daily
+              - monthly
+        - name: minDiscountPercent
+          in: query
+          schema:
+            type: string
+            pattern: ^(?:0|[1-9]\d{0,14})(?:\.\d{1,4})?$
+        - name: maxDiscountPercent
+          in: query
+          schema:
+            type: string
+            pattern: ^(?:0|[1-9]\d{0,14})(?:\.\d{1,4})?$
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JsonObject"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/v1/provider/upgrade-requests:
+    get:
+      tags:
+        - Provider
+      operationId: ProviderController_upgradeRequests
+      summary: GET /api/v1/provider/upgrade-requests
+      description: Implemented by apps/api/src/modules/provider/provider.controller.ts (ProviderController.upgradeRequests).
+      x-cloudpilot-roles:
+        - provider_admin
+        - provider_staff
+      security:
+        - cookieSession: []
+      parameters:
+        - name: organizationId
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: from
+          in: query
+          schema:
+            type: string
+            format: date-time
+          description: UTC inclusive lower bound.
+        - name: to
+          in: query
+          schema:
+            type: string
+            format: date-time
+          description: UTC exclusive upper bound; custom windows require both from and to and are limited to 366 days.
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: pageSize
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 25
+        - name: status
+          in: query
+          schema:
+            type: string
+        - name: orderStatus
+          in: query
+          schema:
+            type: string
+        - name: vmState
+          in: query
+          schema:
+            type: string
+        - name: invoiceStatus
+          in: query
+          schema:
+            type: string
+        - name: upgradeStatus
+          in: query
+          schema:
+            type: string
+        - name: customerId
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: pricingVersionId
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: vmTemplateId
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: currency
+          in: query
+          schema:
+            type: string
+            pattern: ^[A-Z]{3}$
+        - name: billingCycle
+          in: query
+          schema:
+            type: string
+            enum:
+              - hourly
+              - daily
+              - monthly
+        - name: minDiscountPercent
+          in: query
+          schema:
+            type: string
+            pattern: ^(?:0|[1-9]\d{0,14})(?:\.\d{1,4})?$
+        - name: maxDiscountPercent
+          in: query
+          schema:
+            type: string
+            pattern: ^(?:0|[1-9]\d{0,14})(?:\.\d{1,4})?$
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JsonObject"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
   /api/v1/provider/vm-templates:
     get:
       tags:
@@ -6631,6 +7139,10 @@ paths:
           schema:
             type: string
         - name: invoiceStatus
+          in: query
+          schema:
+            type: string
+        - name: upgradeStatus
           in: query
           schema:
             type: string
@@ -6741,6 +7253,10 @@ paths:
           schema:
             type: string
         - name: invoiceStatus
+          in: query
+          schema:
+            type: string
+        - name: upgradeStatus
           in: query
           schema:
             type: string
@@ -6870,6 +7386,10 @@ paths:
           in: query
           schema:
             type: string
+        - name: upgradeStatus
+          in: query
+          schema:
+            type: string
         - name: customerId
           in: query
           schema:
@@ -6985,6 +7505,10 @@ paths:
           schema:
             type: string
         - name: invoiceStatus
+          in: query
+          schema:
+            type: string
+        - name: upgradeStatus
           in: query
           schema:
             type: string
@@ -7116,6 +7640,10 @@ paths:
           in: query
           schema:
             type: string
+        - name: upgradeStatus
+          in: query
+          schema:
+            type: string
         - name: customerId
           in: query
           schema:
@@ -7235,6 +7763,10 @@ paths:
           schema:
             type: string
         - name: invoiceStatus
+          in: query
+          schema:
+            type: string
+        - name: upgradeStatus
           in: query
           schema:
             type: string
@@ -7360,6 +7892,10 @@ paths:
           in: query
           schema:
             type: string
+        - name: upgradeStatus
+          in: query
+          schema:
+            type: string
         - name: customerId
           in: query
           schema:
@@ -7476,6 +8012,10 @@ paths:
           in: query
           schema:
             type: string
+        - name: upgradeStatus
+          in: query
+          schema:
+            type: string
         - name: customerId
           in: query
           schema:
@@ -7527,6 +8067,129 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+  /api/v1/provider/vms/{id}:
+    get:
+      tags:
+        - Provider
+      operationId: ProviderController_vm
+      summary: GET /api/v1/provider/vms/{id}
+      description: Implemented by apps/api/src/modules/provider/provider.controller.ts (ProviderController.vm).
+      x-cloudpilot-roles:
+        - provider_admin
+        - provider_staff
+      security:
+        - cookieSession: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: organizationId
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: from
+          in: query
+          schema:
+            type: string
+            format: date-time
+          description: UTC inclusive lower bound.
+        - name: to
+          in: query
+          schema:
+            type: string
+            format: date-time
+          description: UTC exclusive upper bound; custom windows require both from and to and are limited to 366 days.
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: pageSize
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 25
+        - name: status
+          in: query
+          schema:
+            type: string
+        - name: orderStatus
+          in: query
+          schema:
+            type: string
+        - name: vmState
+          in: query
+          schema:
+            type: string
+        - name: invoiceStatus
+          in: query
+          schema:
+            type: string
+        - name: upgradeStatus
+          in: query
+          schema:
+            type: string
+        - name: customerId
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: pricingVersionId
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: vmTemplateId
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: currency
+          in: query
+          schema:
+            type: string
+            pattern: ^[A-Z]{3}$
+        - name: billingCycle
+          in: query
+          schema:
+            type: string
+            enum:
+              - hourly
+              - daily
+              - monthly
+        - name: minDiscountPercent
+          in: query
+          schema:
+            type: string
+            pattern: ^(?:0|[1-9]\d{0,14})(?:\.\d{1,4})?$
+        - name: maxDiscountPercent
+          in: query
+          schema:
+            type: string
+            pattern: ^(?:0|[1-9]\d{0,14})(?:\.\d{1,4})?$
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JsonObject"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
   /api/v1/provisioning/jobs:
     post:
       tags:
@@ -7640,15 +8303,12 @@ paths:
       security:
         - cookieSession: []
       parameters:
-        - name: actorId
-          in: query
-          required: true
-          schema:
-            type: string
-        - name: role
+        - name: organizationId
           in: query
           schema:
             type: string
+            format: uuid
+          description: Required for provider-scoped ticket access.
         - name: status
           in: query
           schema:
@@ -7680,18 +8340,17 @@ paths:
       operationId: SupportController_createTicket
       summary: POST /api/v1/support/tickets
       description: Implemented by apps/api/src/modules/support/support.controller.ts (SupportController.createTicket).
+      x-cloudpilot-roles:
+        - customer
       security:
         - cookieSession: []
       parameters:
-        - name: actorId
-          in: query
-          required: false
-          schema:
-            type: string
-        - name: role
+        - name: organizationId
           in: query
           schema:
             type: string
+            format: uuid
+          description: Required for provider-scoped ticket access.
         - name: status
           in: query
           schema:
@@ -7742,15 +8401,12 @@ paths:
           schema:
             type: string
             format: uuid
-        - name: actorId
-          in: query
-          required: false
-          schema:
-            type: string
-        - name: role
+        - name: organizationId
           in: query
           schema:
             type: string
+            format: uuid
+          description: Required for provider-scoped ticket access.
         - name: status
           in: query
           schema:
@@ -7785,6 +8441,9 @@ paths:
       operationId: SupportController_assignTicket
       summary: PATCH /api/v1/support/tickets/{id}/assign
       description: Implemented by apps/api/src/modules/support/support.controller.ts (SupportController.assignTicket).
+      x-cloudpilot-roles:
+        - provider_admin
+        - provider_staff
       security:
         - cookieSession: []
       parameters:
@@ -7794,15 +8453,12 @@ paths:
           schema:
             type: string
             format: uuid
-        - name: actorId
-          in: query
-          required: false
-          schema:
-            type: string
-        - name: role
+        - name: organizationId
           in: query
           schema:
             type: string
+            format: uuid
+          description: Required for provider-scoped ticket access.
         - name: status
           in: query
           schema:
@@ -7855,15 +8511,12 @@ paths:
           schema:
             type: string
             format: uuid
-        - name: actorId
-          in: query
-          required: false
-          schema:
-            type: string
-        - name: role
+        - name: organizationId
           in: query
           schema:
             type: string
+            format: uuid
+          description: Required for provider-scoped ticket access.
         - name: status
           in: query
           schema:
@@ -7916,15 +8569,12 @@ paths:
           schema:
             type: string
             format: uuid
-        - name: actorId
-          in: query
-          required: false
-          schema:
-            type: string
-        - name: role
+        - name: organizationId
           in: query
           schema:
             type: string
+            format: uuid
+          description: Required for provider-scoped ticket access.
         - name: status
           in: query
           schema:
@@ -7979,7 +8629,6 @@ paths:
             format: uuid
         - name: customerId
           in: query
-          required: true
           schema:
             type: string
       responses:
@@ -8004,6 +8653,9 @@ paths:
       operationId: UpgradesController_approveUpgrade
       summary: POST /api/v1/upgrade-requests/{id}/approve
       description: Implemented by apps/api/src/modules/upgrades/upgrades.controller.ts (UpgradesController.approveUpgrade).
+      x-cloudpilot-roles:
+        - provider_admin
+        - provider_staff
       security:
         - cookieSession: []
       parameters:
@@ -8044,6 +8696,8 @@ paths:
       operationId: UpgradesController_confirmUpgrade
       summary: POST /api/v1/upgrade-requests/{id}/confirm
       description: Implemented by apps/api/src/modules/upgrades/upgrades.controller.ts (UpgradesController.confirmUpgrade).
+      x-cloudpilot-roles:
+        - customer
       security:
         - cookieSession: []
       parameters:
@@ -8084,6 +8738,9 @@ paths:
       operationId: UpgradesController_rejectUpgrade
       summary: POST /api/v1/upgrade-requests/{id}/reject
       description: Implemented by apps/api/src/modules/upgrades/upgrades.controller.ts (UpgradesController.rejectUpgrade).
+      x-cloudpilot-roles:
+        - provider_admin
+        - provider_staff
       security:
         - cookieSession: []
       parameters:
@@ -8591,6 +9248,8 @@ paths:
       operationId: UpgradesController_listForVm
       summary: GET /api/v1/vms/{id}/upgrade-requests
       description: Implemented by apps/api/src/modules/upgrades/upgrades.controller.ts (UpgradesController.listForVm).
+      x-cloudpilot-roles:
+        - customer
       security:
         - cookieSession: []
       parameters:
@@ -8607,7 +9266,6 @@ paths:
             type: string
         - name: customerId
           in: query
-          required: true
           schema:
             type: string
       responses:
@@ -8631,6 +9289,8 @@ paths:
       operationId: UpgradesController_requestUpgrade
       summary: POST /api/v1/vms/{id}/upgrade-requests
       description: Implemented by apps/api/src/modules/upgrades/upgrades.controller.ts (UpgradesController.requestUpgrade).
+      x-cloudpilot-roles:
+        - customer
       security:
         - cookieSession: []
       parameters:

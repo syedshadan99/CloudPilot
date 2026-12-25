@@ -5,14 +5,19 @@ import type { NotificationRole } from "./dto/notification.dto.js";
 export interface NotificationRow {
   id: string;
   user_id: string;
-  role: string;
+  role?: string;
   type: string;
+  notification_type?: string;
   title: string;
   message: string;
+  related_entity_type?: string | null;
+  related_entity_id?: string | null;
   read_at: Date | null;
-  metadata: Record<string, unknown> | null;
+  metadata?: Record<string, unknown> | null;
   created_at: Date;
 }
+
+const NOTIFICATION_COLUMNS = `id, user_id, notification_type, notification_type AS type, title, message, related_entity_type, related_entity_id, read_at, created_at`;
 
 @Injectable()
 export class NotificationsRepository {
@@ -24,20 +29,24 @@ export class NotificationsRepository {
     type: string;
     title: string;
     message: string;
+    relatedEntityType?: string;
+    relatedEntityId?: string;
     metadata?: Record<string, unknown>;
   }): Promise<NotificationRow> {
+    const entityType = params.relatedEntityType ?? (typeof params.metadata?.relatedEntityType === "string" ? params.metadata.relatedEntityType : null);
+    const entityId = params.relatedEntityId ?? (typeof params.metadata?.relatedEntityId === "string" ? params.metadata.relatedEntityId : null);
     const r = await this.db.query<NotificationRow>(
       `INSERT INTO notifications
-         (user_id, role, type, title, message, metadata)
+         (user_id, notification_type, title, message, related_entity_type, related_entity_id)
        VALUES ($1, $2, $3, $4, $5, $6)
-       RETURNING *`,
+       RETURNING ${NOTIFICATION_COLUMNS}`,
       [
         params.userId,
-        params.role ?? "CUSTOMER",
         params.type,
         params.title,
         params.message,
-        params.metadata ? JSON.stringify(params.metadata) : null,
+        entityType,
+        entityId,
       ],
     );
     return r.rows[0]!;
@@ -45,7 +54,7 @@ export class NotificationsRepository {
 
   async findById(id: string): Promise<NotificationRow | undefined> {
     const r = await this.db.query<NotificationRow>(
-      `SELECT * FROM notifications WHERE id = $1`,
+      `SELECT ${NOTIFICATION_COLUMNS} FROM notifications WHERE id = $1`,
       [id],
     );
     return r.rows[0];
@@ -56,7 +65,7 @@ export class NotificationsRepository {
     unreadOnly = false,
     limit = 50,
   ): Promise<NotificationRow[]> {
-    let sql = `SELECT * FROM notifications WHERE user_id = $1`;
+    let sql = `SELECT ${NOTIFICATION_COLUMNS} FROM notifications WHERE user_id = $1`;
     const params: unknown[] = [userId];
 
     if (unreadOnly) {
@@ -75,7 +84,7 @@ export class NotificationsRepository {
       `UPDATE notifications
        SET read_at = NOW()
        WHERE id = $1 AND user_id = $2 AND read_at IS NULL
-       RETURNING *`,
+       RETURNING ${NOTIFICATION_COLUMNS}`,
       [id, userId],
     );
     return r.rows[0];
