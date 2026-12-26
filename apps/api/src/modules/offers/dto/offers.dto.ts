@@ -7,11 +7,11 @@ export class OfferListQueryDto {
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(100) page = 1;
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(100) pageSize = 25;
   @IsOptional() @IsIn(OFFER_STATUSES) status?: string;
-  @IsOptional() @IsUUID() chatSessionId?: string;
+  @IsOptional() @IsUUID("loose") chatSessionId?: string;
 }
 
 export class ProviderOfferQueryDto {
-  @IsUUID() organizationId!: string;
+  @IsUUID("loose") organizationId!: string;
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(100) page = 1;
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(100) pageSize = 25;
 }

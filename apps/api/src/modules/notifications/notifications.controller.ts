@@ -2,10 +2,10 @@ import {
   Controller,
   Get,
   Param,
-  ParseUUIDPipe,
   Patch,
   Query,
 } from "@nestjs/common";
+import { ParseUuidPipe } from "../../common/pipes/parse-uuid.pipe.js";
 import { CurrentUser, Roles } from "../../common/decorators/index.js";
 import type { AuthenticatedPrincipal } from "../../common/auth/authenticated-principal.js";
 import { NotificationsService } from "./notifications.service.js";
@@ -38,7 +38,7 @@ export class NotificationsController {
   /** PATCH /api/v1/notifications/:id/read */
   @Patch(":id/read")
   markAsRead(
-    @Param("id", new ParseUUIDPipe()) id: string,
+    @Param("id", new ParseUuidPipe()) id: string,
     @CurrentUser() user: AuthenticatedPrincipal,
   ) {
     return this.notifications.markAsRead(id, user.userId);

@@ -10,7 +10,7 @@ export class InvoiceListQueryDto {
 export class BillingListQueryDto {
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(100) page = 1;
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(100) pageSize = 25;
-  @IsOptional() @IsUUID() vmId?: string;
+  @IsOptional() @IsUUID("loose") vmId?: string;
   @IsOptional() @IsDateString() from?: string;
   @IsOptional() @IsDateString() to?: string;
 }

@@ -1,4 +1,5 @@
-import { Body, Controller, Get, Headers, Param, ParseUUIDPipe, Post, Query } from "@nestjs/common";
+import { Body, Controller, Get, Headers, Param, Post, Query } from "@nestjs/common";
+import { ParseUuidPipe } from "../../common/pipes/parse-uuid.pipe.js";
 import { CurrentUser, Roles } from "../../common/decorators/index.js";
 import type { AuthenticatedPrincipal } from "../../common/auth/authenticated-principal.js";
 import { OfferDecisionDto, ProviderOfferQueryDto } from "./dto/offers.dto.js";
@@ -15,12 +16,12 @@ export class ProviderOffersController {
   }
 
   @Post(":id/approve")
-  approve(@CurrentUser() user: AuthenticatedPrincipal, @Param("id", ParseUUIDPipe) id: string, @Query() query: ProviderOfferQueryDto, @Body() dto: OfferDecisionDto, @Headers("idempotency-key") idempotencyKey?: string) {
+  approve(@CurrentUser() user: AuthenticatedPrincipal, @Param("id", ParseUuidPipe) id: string, @Query() query: ProviderOfferQueryDto, @Body() dto: OfferDecisionDto, @Headers("idempotency-key") idempotencyKey?: string) {
     return this.offers.providerDecision(user, id, query.organizationId, "approved", dto.reason, idempotencyKey ?? "");
   }
 
   @Post(":id/reject")
-  reject(@CurrentUser() user: AuthenticatedPrincipal, @Param("id", ParseUUIDPipe) id: string, @Query() query: ProviderOfferQueryDto, @Body() dto: OfferDecisionDto, @Headers("idempotency-key") idempotencyKey?: string) {
+  reject(@CurrentUser() user: AuthenticatedPrincipal, @Param("id", ParseUuidPipe) id: string, @Query() query: ProviderOfferQueryDto, @Body() dto: OfferDecisionDto, @Headers("idempotency-key") idempotencyKey?: string) {
     return this.offers.providerDecision(user, id, query.organizationId, "rejected", dto.reason, idempotencyKey ?? "");
   }
 }

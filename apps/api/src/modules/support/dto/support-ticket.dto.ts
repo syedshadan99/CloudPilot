@@ -23,7 +23,7 @@ export class CreateTicketDto {
   @Transform(trim) @IsString() @Length(1, 200) @Matches(nonWhitespace) subject!: string;
   @Transform(trim) @IsString() @Length(1, 10_000) @Matches(nonWhitespace) description!: string;
   @IsOptional() @IsEnum(TicketPriority) priority?: TicketPriority;
-  @IsOptional() @IsUUID() relatedOrderId?: string;
+  @IsOptional() @IsUUID("loose") relatedOrderId?: string;
 }
 
 export class AddTicketMessageDto {
@@ -36,7 +36,7 @@ export class UpdateTicketStatusDto {
 }
 
 export class AssignTicketDto {
-  @IsUUID() assignedTo!: string;
+  @IsUUID("loose") assignedTo!: string;
 }
 
 export class SupportTicketQueryDto {
