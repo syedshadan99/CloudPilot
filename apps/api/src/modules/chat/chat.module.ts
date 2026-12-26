@@ -4,7 +4,7 @@ import { ChatController } from "./chat.controller.js";
 import { ChatService } from "./chat.service.js";
 import { ChatRepository } from "./chat.repository.js";
 import { AI_ADAPTER } from "./adapters/index.js";
-import { MockAiAdapter } from "./adapters/mock-ai.adapter.js";
+import { GeminiAiAdapter } from "./adapters/gemini-ai.adapter.js";
 
 @Module({
   imports: [DatabaseModule],
@@ -14,7 +14,7 @@ import { MockAiAdapter } from "./adapters/mock-ai.adapter.js";
     ChatRepository,
     {
       provide: AI_ADAPTER,
-      useClass: MockAiAdapter,
+      useClass: GeminiAiAdapter,
     },
   ],
 })
