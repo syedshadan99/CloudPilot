@@ -56,9 +56,11 @@ export function CustomerShell({ children, title }: { children: React.ReactNode; 
   useEffect(() => {
     if (!account) return;
     let cancelled = false;
-    void portalApi.unreadCount(account.id).then((result) => { if (!cancelled) setUnread(result.unreadCount ?? result.count ?? 0); }).catch(() => { if (!cancelled) setUnread(null); });
-    return () => { cancelled = true; };
-  }, [account]);
+    const loadUnread = () => { void portalApi.unreadCount().then((result) => { if (!cancelled) setUnread(result.unreadCount ?? result.count ?? 0); }).catch(() => { if (!cancelled) setUnread(null); }); };
+    loadUnread();
+    window.addEventListener("cloudpilot-customer-notifications-changed", loadUnread);
+    return () => { cancelled = true; window.removeEventListener("cloudpilot-customer-notifications-changed", loadUnread); };
+  }, [account?.id]);
   useEffect(() => { setDrawerOpen(false); document.title = title ? `${title} · CloudPilot` : "CloudPilot Workspace"; }, [location.pathname, title]);
 
   function closeDrawer() {

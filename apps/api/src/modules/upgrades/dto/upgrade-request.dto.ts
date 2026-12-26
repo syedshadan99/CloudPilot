@@ -1,6 +1,5 @@
 import {
   IsInt,
-  IsNotEmpty,
   IsOptional,
   IsString,
   Max,
@@ -8,10 +7,6 @@ import {
 } from "class-validator";
 
 export class CreateUpgradeRequestDto {
-  @IsString()
-  @IsNotEmpty()
-  customerId!: string;
-
   @IsInt()
   @Min(1)
   @Max(64)
@@ -28,23 +23,7 @@ export class CreateUpgradeRequestDto {
   storageGb!: number;
 }
 
-export class ConfirmUpgradeRequestDto {
-  @IsString()
-  @IsNotEmpty()
-  customerId!: string;
-}
-
-export class ApproveUpgradeRequestDto {
-  @IsString()
-  @IsNotEmpty()
-  providerId!: string;
-}
-
 export class RejectUpgradeRequestDto {
-  @IsString()
-  @IsNotEmpty()
-  providerId!: string;
-
   @IsString()
   @IsOptional()
   reason?: string;

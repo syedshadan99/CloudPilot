@@ -326,4 +326,56 @@ export class IdentityRepository {
     );
     return result.rows.map((row) => ({ id: row.id, name: row.name, memberRole: row.member_role }));
   }
+
+  async listCustomerActivity(userId: string, page: number, pageSize: number) {
+    const actions = [
+      "order.accepted", "invoice.issued", "invoice.paid", "payment.simulated_verified",
+      "payment.simulated_failed", "negotiation.initiated", "negotiation.counter_submitted",
+      "offer.declined", "offer.provider_approved", "offer.provider_rejected",
+    ];
+    const scope = `a.action = ANY($2::text[]) AND (
+      a.actor_id = $1 OR
+      (a.entity_type = 'order' AND EXISTS (SELECT 1 FROM orders o WHERE o.id = a.entity_id AND o.customer_id = $1)) OR
+      (a.entity_type = 'offer' AND EXISTS (SELECT 1 FROM offers o WHERE o.id = a.entity_id AND o.customer_id = $1)) OR
+      (a.entity_type = 'invoice' AND EXISTS (SELECT 1 FROM invoices i WHERE i.id = a.entity_id AND i.customer_id = $1)) OR
+      (a.entity_type = 'payment' AND EXISTS (SELECT 1 FROM payment_records p WHERE p.id = a.entity_id AND p.customer_id = $1))
+    )`;
+    const count = await this.db.query<{ count: string }>(
+      `SELECT (SELECT count(*) FROM audit_logs a WHERE ${scope}) +
+              (SELECT count(*) FROM vm_state_events e JOIN virtual_machines vm ON vm.id = e.vm_id WHERE vm.customer_id = $1) AS count`,
+      [userId, actions],
+    );
+    const result = await this.db.query<{
+      id: string; action: string; entity_type: string; entity_id: string | null; created_at: Date;
+    }>(
+      `SELECT id, action, entity_type, entity_id, created_at FROM (
+         SELECT a.id, a.action, a.entity_type, a.entity_id, a.created_at
+         FROM audit_logs a WHERE ${scope}
+         UNION ALL
+         SELECT e.id, 'vm.lifecycle_' || lower(e.action), 'vm', e.vm_id, e.created_at
+         FROM vm_state_events e JOIN virtual_machines vm ON vm.id = e.vm_id WHERE vm.customer_id = $1
+       ) activity
+       ORDER BY created_at DESC, id DESC LIMIT $3 OFFSET $4`,
+      [userId, actions, pageSize, (page - 1) * pageSize],
+    );
+    const labels: Record<string, string> = {
+      "order.accepted": "Order confirmed", "invoice.issued": "Invoice issued", "invoice.paid": "Invoice paid",
+      "payment.simulated_verified": "Simulated payment verified", "payment.simulated_failed": "Simulated payment failed",
+      "negotiation.initiated": "Negotiation started", "negotiation.counter_submitted": "Counteroffer submitted",
+      "offer.declined": "Offer declined", "offer.provider_approved": "Offer approved", "offer.provider_rejected": "Offer rejected",
+      "vm.lifecycle_start": "VM started", "vm.lifecycle_stop": "VM stopped", "vm.lifecycle_restart": "VM restarted",
+      "vm.lifecycle_terminate": "VM terminated", "vm.lifecycle_provision": "VM provisioned",
+    };
+    return {
+      data: result.rows.map((row) => ({
+        id: row.id,
+        category: row.entity_type,
+        label: labels[row.action] ?? "Account activity",
+        entityType: row.entity_type,
+        entityId: row.entity_id,
+        createdAt: row.created_at,
+      })),
+      pagination: { page, pageSize, total: Number(count.rows[0]?.count ?? 0) },
+    };
+  }
 }

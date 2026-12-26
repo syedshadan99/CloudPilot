@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { evaluateNegotiation } from "../../dist/modules/negotiation/negotiation-engine.js";
 import { isOfferExpired, isCustomerActionable, assertOfferTransition } from "../../dist/modules/offers/offer-state-machine.js";
-import { ConflictException, BadRequestException } from "@nestjs/common";
+import { OffersService } from "../../dist/modules/offers/offers.service.js";
+import { ConflictException, BadRequestException, ForbiddenException } from "@nestjs/common";
 
 const policy = (overrides = {}) => ({
   id: "policy-1", organization_id: "org-1", name: "Demo", maximum_discount_percent: "10.00",
@@ -71,4 +72,16 @@ test("state machine and hard expiry helpers protect terminal offers", () => {
   assert.equal(isOfferExpired(new Date("2026-01-01T00:00:00Z"), new Date("2026-01-01T00:00:00Z")), true);
   assert.doesNotThrow(() => assertOfferTransition("presented", "declined"));
   assert.throws(() => assertOfferTransition("declined", "approved"), /cannot transition/);
+});
+
+test("provider staff cannot approve or reject offers even with organization membership", async () => {
+  let membershipChecked = false;
+  const service = new OffersService({}, {}, { assertOrganizationMember: async () => { membershipChecked = true; } }, {});
+  const staff = { userId: "staff-1", sessionId: "session-1", email: "staff@example.test", fullName: "Staff", role: "provider_staff", status: "active" };
+
+  await assert.rejects(
+    service.providerDecision(staff, "offer-1", "organization-1", "approved", "reviewed", "idempotency-1"),
+    (error) => error instanceof ForbiddenException,
+  );
+  assert.equal(membershipChecked, false);
 });

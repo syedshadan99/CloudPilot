@@ -67,9 +67,11 @@ export class AuthController {
 
   @Post("logout-all")
   @HttpCode(HttpStatus.OK)
-  async logoutAll(@Req() request: Request, @Res({ passthrough: true }) response: Response) {
-    const userId = (request as Request & { user: { userId: string } }).user.userId;
-    await this.identity.logoutAll(userId);
+  async logoutAll(
+    @CurrentUser() user: AuthenticatedPrincipal,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    await this.identity.logoutAll(user.userId);
     this.clearSessionCookies(response);
     return { loggedOut: true, allSessionsRevoked: true };
   }

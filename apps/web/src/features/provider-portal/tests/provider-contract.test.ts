@@ -47,7 +47,7 @@ describe('MP02.1 provider contract', () => {
   });
   it('reads the notification count using the actual response field', async () => {
     vi.stubGlobal('fetch',vi.fn().mockResolvedValue(new Response(JSON.stringify({unreadCount:3}),{status:200})));
-    expect(await providerApi.unreadNotifications('actor')).toEqual({unreadCount:3});
+    expect(await providerApi.unreadNotifications()).toEqual({unreadCount:3});
   });
   it('keeps audit activity organization-scoped', async () => {
     const fetchMock=vi.fn().mockResolvedValue(new Response(JSON.stringify({data:[{event_type:'created'}]}),{status:200}));vi.stubGlobal('fetch',fetchMock);
@@ -68,15 +68,15 @@ describe('MP02.1 provider contract', () => {
     expect(state.organizationId).toBe('');
   });
   it('calls newly added organization-scoped provider detail and team endpoints', async () => {
-    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ data: [] }), { status: 200 }));
+    const fetchMock = vi.fn().mockImplementation(() => Promise.resolve(new Response(JSON.stringify({ data: [] }), { status: 200 })));
     vi.stubGlobal('fetch', fetchMock);
     await providerApi.vm('vm-1', { organizationId: 'org-1' });
     await providerApi.invoice('inv-1', { organizationId: 'org-1' });
     await providerApi.team({ organizationId: 'org-1' });
-    await providerApi.supportTickets({ organizationId: 'org-1', status: 'OPEN' });
+    await providerApi.supportTickets({ status: 'OPEN' });
     expect(fetchMock).toHaveBeenNthCalledWith(1, '/api/v1/provider/vms/vm-1?organizationId=org-1', expect.objectContaining({ method: 'GET' }));
     expect(fetchMock).toHaveBeenNthCalledWith(2, '/api/v1/provider/invoices/inv-1?organizationId=org-1', expect.objectContaining({ method: 'GET' }));
     expect(fetchMock).toHaveBeenNthCalledWith(3, '/api/v1/provider/team?organizationId=org-1', expect.objectContaining({ method: 'GET' }));
-    expect(fetchMock).toHaveBeenNthCalledWith(4, '/api/v1/support/tickets?organizationId=org-1&status=OPEN', expect.objectContaining({ method: 'GET' }));
+    expect(fetchMock).toHaveBeenNthCalledWith(4, '/api/v1/support/tickets?status=OPEN', expect.objectContaining({ method: 'GET' }));
   });
 });

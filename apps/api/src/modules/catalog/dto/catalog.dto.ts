@@ -37,13 +37,13 @@ export class CatalogQueryDto {
 }
 
 export class ProviderOrganizationQueryDto {
-  @IsUUID() organizationId!: string;
+  @IsUUID("loose") organizationId!: string;
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(100) page = 1;
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(100) pageSize = 25;
 }
 
 export class CreateVmTemplateDto {
-  @IsUUID() organizationId!: string;
+  @IsUUID("loose") organizationId!: string;
   @Transform(trim) @IsString() @Length(1, 120) name!: string;
   @Transform(trim) @Matches(slugPattern) @MaxLength(120) slug!: string;
   @Transform(trim) @IsOptional() @IsString() @MaxLength(2000) description?: string;
@@ -56,8 +56,8 @@ export class CreateVmTemplateDto {
   @Transform(trim) @Matches(regionPattern) @MaxLength(63) region!: string;
   @IsOptional() @IsIn(TEMPLATE_AVAILABILITY) availability?: string;
   @IsOptional() @IsBoolean() active?: boolean;
-  @IsOptional() @IsUUID() pricingVersionId?: string;
-  @IsOptional() @IsUUID() capacityPoolId?: string;
+  @IsOptional() @IsUUID("loose") pricingVersionId?: string;
+  @IsOptional() @IsUUID("loose") capacityPoolId?: string;
 }
 
 export class UpdateVmTemplateDto {
@@ -72,12 +72,12 @@ export class UpdateVmTemplateDto {
   @Transform(trim) @IsOptional() @Matches(regionPattern) @MaxLength(63) region?: string;
   @IsOptional() @IsIn(TEMPLATE_AVAILABILITY) availability?: string;
   @IsOptional() @IsBoolean() active?: boolean;
-  @IsOptional() @IsUUID() pricingVersionId?: string;
-  @IsOptional() @IsUUID() capacityPoolId?: string;
+  @IsOptional() @IsUUID("loose") pricingVersionId?: string;
+  @IsOptional() @IsUUID("loose") capacityPoolId?: string;
 }
 
 export class CreateCapacityPoolDto {
-  @IsUUID() organizationId!: string;
+  @IsUUID("loose") organizationId!: string;
   @Transform(trim) @IsString() @Length(1, 120) name!: string;
   @Transform(trim) @Matches(regionPattern) @MaxLength(63) region!: string;
   @IsInt() @Min(1) @Max(2147483647) totalCpuCores!: number;
@@ -96,7 +96,7 @@ export class UpdateCapacityPoolDto {
 }
 
 export class AvailabilityQueryDto {
-  @IsUUID() organizationId!: string;
+  @IsUUID("loose") organizationId!: string;
   @IsInt() @Min(1) @Max(256) cpuCores!: number;
   @IsInt() @Min(1) @Max(4096) ramGb!: number;
   @IsInt() @Min(1) @Max(65536) storageGb!: number;

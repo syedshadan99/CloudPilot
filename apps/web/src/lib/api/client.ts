@@ -5,6 +5,13 @@ export class PortalApiError extends Error {
   }
 }
 
+export class PortalContractError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "PortalContractError";
+  }
+}
+
 function csrfToken(): string | undefined {
   const raw = document.cookie
     .split(";")
@@ -48,13 +55,20 @@ export async function portalRequest<T>(path: string, options: RequestOptions = {
   }
 
   let payload: unknown = null;
-  try { payload = await response.json(); } catch { /* empty responses are valid for some mutations */ }
+  let malformedJson = false;
+  try {
+    const text = await response.text();
+    if (text) payload = JSON.parse(text) as unknown;
+  } catch {
+    malformedJson = true;
+  }
   if (!response.ok) {
     const message = typeof payload === "object" && payload !== null && "message" in payload
       ? Array.isArray(payload.message) ? payload.message.join(" ") : String(payload.message)
       : "CloudPilot could not complete that request.";
     throw new PortalApiError(response.status, message, payload);
   }
+  if (malformedJson) throw new PortalContractError("CloudPilot returned invalid JSON for a successful request.");
   return payload as T;
 }
 

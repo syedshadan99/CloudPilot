@@ -3,6 +3,7 @@ import { CurrentUser, Roles } from "../../common/decorators/index.js";
 import type { AuthenticatedPrincipal } from "../../common/auth/authenticated-principal.js";
 import { OrderListQueryDto } from "./dto/orders.dto.js";
 import { OrdersService } from "./orders.service.js";
+import { ProvisioningService } from "../provisioning/provisioning.service.js";
 
 @Controller("offers")
 @Roles("customer")
@@ -18,7 +19,7 @@ export class OfferConfirmationController {
 @Controller("orders")
 @Roles("customer")
 export class OrdersController {
-  constructor(private readonly orders: OrdersService) {}
+  constructor(private readonly orders: OrdersService, private readonly provisioning: ProvisioningService) {}
 
   @Get()
   list(@CurrentUser() user: AuthenticatedPrincipal, @Query() query: OrderListQueryDto) { return this.orders.listCustomerOrders(user, query); }
@@ -28,4 +29,9 @@ export class OrdersController {
 
   @Get(":id/events")
   events(@CurrentUser() user: AuthenticatedPrincipal, @Param("id", ParseUUIDPipe) id: string) { return this.orders.orderEvents(user, id); }
+
+  @Get(":id/provisioning")
+  provisioningProgress(@CurrentUser() user: AuthenticatedPrincipal, @Param("id", ParseUUIDPipe) id: string) {
+    return this.provisioning.getCustomerProgress(user.userId, id);
+  }
 }

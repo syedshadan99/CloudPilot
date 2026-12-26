@@ -11,14 +11,14 @@ export const PRICING_RULE_TYPES = ["template_base", "cpu_addon", "ram_addon", "s
 export type PricingRuleType = (typeof PRICING_RULE_TYPES)[number];
 
 export class PricingOrganizationQueryDto {
-  @IsUUID() organizationId!: string;
+  @IsUUID("loose") organizationId!: string;
   @IsOptional() @Type(() => Boolean) @IsBoolean() includeRules = false;
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(100) page = 1;
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(100) pageSize = 25;
 }
 
 export class CreatePricingVersionDto {
-  @IsUUID() organizationId!: string;
+  @IsUUID("loose") organizationId!: string;
   @Transform(trim) @IsString() @Length(1, 120) versionName!: string;
   @Transform(({ value }) => typeof value === "string" ? value.toUpperCase() : value) @IsIn(SUPPORTED_CURRENCIES) currency!: string;
   @IsDateString() effectiveFrom!: string;
@@ -33,7 +33,7 @@ export class UpdatePricingVersionDto {
 }
 
 export class CreatePricingRuleDto {
-  @IsOptional() @IsUUID() vmTemplateId?: string;
+  @IsOptional() @IsUUID("loose") vmTemplateId?: string;
   @IsIn(PRICING_RULE_TYPES) ruleType!: PricingRuleType;
   @IsOptional() @Matches(decimalPattern) hourlyRate?: string;
   @IsOptional() @Matches(decimalPattern) dailyRate?: string;
@@ -55,8 +55,8 @@ export class UpdatePricingRuleDto {
 }
 
 export class QuoteDto {
-  @IsOptional() @IsUUID() templateId?: string;
-  @IsOptional() @IsUUID() organizationId?: string;
+  @IsOptional() @IsUUID("loose") templateId?: string;
+  @IsOptional() @IsUUID("loose") organizationId?: string;
   @IsOptional() @IsInt() @Min(RESOURCE_LIMITS.cpuCores.min) @Max(RESOURCE_LIMITS.cpuCores.max) cpuCores?: number;
   @IsOptional() @IsInt() @Min(RESOURCE_LIMITS.ramGb.min) @Max(RESOURCE_LIMITS.ramGb.max) ramGb?: number;
   @IsOptional() @IsInt() @Min(RESOURCE_LIMITS.storageGb.min) @Max(RESOURCE_LIMITS.storageGb.max) storageGb?: number;
@@ -69,7 +69,7 @@ export class QuoteDto {
 }
 
 export class CreateNegotiationPolicyDto {
-  @IsUUID() organizationId!: string;
+  @IsUUID("loose") organizationId!: string;
   @Transform(trim) @IsString() @Length(1, 120) name!: string;
   @Matches(decimalPattern) maximumDiscountPercent!: string;
   @Matches(decimalPattern) minimumPrice!: string;
@@ -90,7 +90,7 @@ export class UpdateNegotiationPolicyDto {
 }
 
 export class PolicyEvaluationDto {
-  @IsUUID() organizationId!: string;
+  @IsUUID("loose") organizationId!: string;
   @Matches(decimalPattern) basePrice!: string;
   @Matches(decimalPattern) proposedPrice!: string;
   @Matches(decimalPattern) discountPercent!: string;

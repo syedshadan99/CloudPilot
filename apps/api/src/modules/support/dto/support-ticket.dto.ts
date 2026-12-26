@@ -1,9 +1,5 @@
-import {
-  IsEnum,
-  IsNotEmpty,
-  IsOptional,
-  IsString,
-} from "class-validator";
+import { Transform } from "class-transformer";
+import { IsEnum, IsOptional, IsString, IsUUID, Length, MaxLength, Matches } from "class-validator";
 
 export enum TicketPriority {
   LOW = "LOW",
@@ -20,61 +16,30 @@ export enum TicketStatus {
   CLOSED = "CLOSED",
 }
 
+const trim = ({ value }: { value: unknown }) => typeof value === "string" ? value.trim() : value;
+const nonWhitespace = /\S/;
+
 export class CreateTicketDto {
-  @IsString()
-  @IsNotEmpty()
-  customerId!: string;
-
-  @IsString()
-  @IsNotEmpty()
-  subject!: string;
-
-  @IsString()
-  @IsNotEmpty()
-  description!: string;
-
-  @IsEnum(TicketPriority)
-  @IsOptional()
-  priority?: TicketPriority;
+  @Transform(trim) @IsString() @Length(1, 200) @Matches(nonWhitespace) subject!: string;
+  @Transform(trim) @IsString() @Length(1, 10_000) @Matches(nonWhitespace) description!: string;
+  @IsOptional() @IsEnum(TicketPriority) priority?: TicketPriority;
+  @IsOptional() @IsUUID() relatedOrderId?: string;
 }
 
 export class AddTicketMessageDto {
-  @IsString()
-  @IsNotEmpty()
-  senderId!: string;
-
-  @IsString()
-  @IsNotEmpty()
-  senderRole!: string; // 'CUSTOMER' or 'PROVIDER'
-
-  @IsString()
-  @IsNotEmpty()
-  message!: string;
+  @Transform(trim) @IsString() @Length(1, 10_000) @Matches(nonWhitespace) message!: string;
 }
 
 export class UpdateTicketStatusDto {
-  @IsString()
-  @IsNotEmpty()
-  actorId!: string;
-
-  @IsString()
-  @IsNotEmpty()
-  actorRole!: string; // 'CUSTOMER' or 'PROVIDER'
-
-  @IsEnum(TicketStatus)
-  status!: TicketStatus;
-
-  @IsString()
-  @IsOptional()
-  resolutionNotes?: string;
+  @IsEnum(TicketStatus) status!: TicketStatus;
+  @IsOptional() @Transform(trim) @IsString() @MaxLength(2_000) resolutionNotes?: string;
 }
 
 export class AssignTicketDto {
-  @IsString()
-  @IsNotEmpty()
-  providerId!: string;
+  @IsUUID() assignedTo!: string;
+}
 
-  @IsString()
-  @IsNotEmpty()
-  assignedTo!: string;
+export class SupportTicketQueryDto {
+  @IsOptional() @IsEnum(TicketStatus) status?: TicketStatus;
+  @IsOptional() @IsEnum(TicketPriority) priority?: TicketPriority;
 }

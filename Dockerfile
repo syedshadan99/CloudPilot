@@ -10,6 +10,8 @@ RUN npm ci
 
 FROM dependencies AS api
 COPY --chown=node:node apps/api/ apps/api/
+COPY --chown=node:node database/ database/
+COPY --chown=node:node scripts/ scripts/
 RUN npm run build --workspace @cloudpilot/api
 EXPOSE 3000
 CMD ["node", "apps/api/dist/main.js"]

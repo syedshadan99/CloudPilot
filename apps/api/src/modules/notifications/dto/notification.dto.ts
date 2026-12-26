@@ -1,9 +1,14 @@
 import {
+  IsIn,
   IsEnum,
+  IsInt,
   IsNotEmpty,
   IsOptional,
   IsString,
+  Max,
+  Min,
 } from "class-validator";
+import { Type } from "class-transformer";
 
 export enum NotificationRole {
   CUSTOMER = "CUSTOMER",
@@ -35,8 +40,15 @@ export class CreateNotificationDto {
   metadata?: Record<string, unknown>;
 }
 
-export class MarkReadDto {
-  @IsString()
-  @IsNotEmpty()
-  userId!: string;
+export class NotificationQueryDto {
+  @IsOptional()
+  @IsIn(["true", "false"])
+  unreadOnly?: string;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  limit?: number;
 }

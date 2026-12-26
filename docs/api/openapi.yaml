@@ -30,160 +30,6 @@ tags:
   - name: Onboarding
   - name: Chat
 paths:
-  /api/v1/audit/logs:
-    get:
-      tags:
-        - Audit
-      operationId: AuditController_queryLogs
-      summary: GET /api/v1/audit/logs
-      description: Implemented by apps/api/src/modules/audit/audit.controller.ts (AuditController.queryLogs).
-      security:
-        - cookieSession: []
-      parameters:
-        - name: actorId
-          in: query
-          schema:
-            type: string
-        - name: entityType
-          in: query
-          schema:
-            type: string
-        - name: entityId
-          in: query
-          schema:
-            type: string
-        - name: action
-          in: query
-          schema:
-            type: string
-        - name: limit
-          in: query
-          schema:
-            type: integer
-      responses:
-        "200":
-          description: Successful response
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/JsonObject"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-    post:
-      tags:
-        - Audit
-      operationId: AuditController_append
-      summary: POST /api/v1/audit/logs
-      description: Implemented by apps/api/src/modules/audit/audit.controller.ts (AuditController.append).
-      x-cloudpilot-roles:
-        - provider_admin
-        - provider_staff
-      security:
-        - cookieSession: []
-      parameters:
-        - name: actorId
-          in: query
-          schema:
-            type: string
-        - name: entityType
-          in: query
-          schema:
-            type: string
-        - name: entityId
-          in: query
-          schema:
-            type: string
-        - name: action
-          in: query
-          schema:
-            type: string
-        - name: limit
-          in: query
-          schema:
-            type: integer
-        - $ref: "#/components/parameters/CsrfToken"
-      responses:
-        "201":
-          description: Successful response
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/JsonObject"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "409":
-          $ref: "#/components/responses/Conflict"
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/JsonObject"
-  /api/v1/audit/logs/entity/{entityType}/{entityId}:
-    get:
-      tags:
-        - Audit
-      operationId: AuditController_getEntityHistory
-      summary: GET /api/v1/audit/logs/entity/{entityType}/{entityId}
-      description: Implemented by apps/api/src/modules/audit/audit.controller.ts (AuditController.getEntityHistory).
-      security:
-        - cookieSession: []
-      parameters:
-        - name: entityType
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
-        - name: entityId
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
-        - name: actorId
-          in: query
-          schema:
-            type: string
-        - name: entityType
-          in: query
-          schema:
-            type: string
-        - name: entityId
-          in: query
-          schema:
-            type: string
-        - name: action
-          in: query
-          schema:
-            type: string
-        - name: limit
-          in: query
-          schema:
-            type: integer
-      responses:
-        "200":
-          description: Successful response
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/JsonObject"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
   /api/v1/auth/forgot-password:
     post:
       tags:
@@ -559,11 +405,11 @@ paths:
           schema:
             type: string
             format: date-time
-        - name: customerId
+        - name: limit
           in: query
-          required: true
           schema:
-            type: string
+            type: integer
+            default: 48
       responses:
         "200":
           description: Successful response
@@ -1048,9 +894,25 @@ paths:
       operationId: NotificationsController_list
       summary: GET /api/v1/notifications
       description: Implemented by apps/api/src/modules/notifications/notifications.controller.ts (NotificationsController.list).
+      x-cloudpilot-roles:
+        - customer
+        - provider_admin
+        - provider_staff
       security:
         - cookieSession: []
-      parameters: []
+      parameters:
+        - name: unreadOnly
+          in: query
+          schema:
+            type: boolean
+            default: false
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
       responses:
         "200":
           description: Successful response
@@ -1064,40 +926,6 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
-    post:
-      tags:
-        - Notifications
-      operationId: NotificationsController_create
-      summary: POST /api/v1/notifications
-      description: Implemented by apps/api/src/modules/notifications/notifications.controller.ts (NotificationsController.create).
-      x-cloudpilot-roles:
-        - provider_admin
-        - provider_staff
-      security:
-        - cookieSession: []
-      parameters:
-        - $ref: "#/components/parameters/CsrfToken"
-      responses:
-        "201":
-          description: Successful response
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/JsonObject"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "409":
-          $ref: "#/components/responses/Conflict"
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/JsonObject"
   /api/v1/notifications/{id}/read:
     patch:
       tags:
@@ -1105,6 +933,10 @@ paths:
       operationId: NotificationsController_markAsRead
       summary: PATCH /api/v1/notifications/{id}/read
       description: Implemented by apps/api/src/modules/notifications/notifications.controller.ts (NotificationsController.markAsRead).
+      x-cloudpilot-roles:
+        - customer
+        - provider_admin
+        - provider_staff
       security:
         - cookieSession: []
       parameters:
@@ -1139,6 +971,10 @@ paths:
       operationId: NotificationsController_markAllAsRead
       summary: PATCH /api/v1/notifications/read-all
       description: Implemented by apps/api/src/modules/notifications/notifications.controller.ts (NotificationsController.markAllAsRead).
+      x-cloudpilot-roles:
+        - customer
+        - provider_admin
+        - provider_staff
       security:
         - cookieSession: []
       parameters:
@@ -1165,6 +1001,10 @@ paths:
       operationId: NotificationsController_unreadCount
       summary: GET /api/v1/notifications/unread-count
       description: Implemented by apps/api/src/modules/notifications/notifications.controller.ts (NotificationsController.unreadCount).
+      x-cloudpilot-roles:
+        - customer
+        - provider_admin
+        - provider_staff
       security:
         - cookieSession: []
       parameters: []
@@ -1356,11 +1196,6 @@ paths:
           schema:
             type: string
             format: uuid
-        - name: customerId
-          in: query
-          required: true
-          schema:
-            type: string
       responses:
         "200":
           description: Successful response
@@ -1548,11 +1383,6 @@ paths:
           schema:
             type: string
             format: uuid
-        - name: customerId
-          in: query
-          required: true
-          schema:
-            type: string
       responses:
         "200":
           description: Successful response
@@ -1560,6 +1390,39 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/JsonObject"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /api/v1/orders/{id}/provisioning:
+    get:
+      tags:
+        - Orders
+      operationId: OrdersController_provisioningProgress
+      summary: GET /api/v1/orders/{id}/provisioning
+      description: Implemented by apps/api/src/modules/orders/orders.controller.ts (OrdersController.provisioningProgress).
+      x-cloudpilot-roles:
+        - customer
+      security:
+        - cookieSession: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CustomerProvisioningProjection"
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
@@ -8300,20 +8163,14 @@ paths:
       operationId: SupportController_listTickets
       summary: GET /api/v1/support/tickets
       description: Implemented by apps/api/src/modules/support/support.controller.ts (SupportController.listTickets).
+      x-cloudpilot-roles:
+        - customer
+        - provider_admin
+        - provider_staff
       security:
         - cookieSession: []
       parameters:
-        - name: organizationId
-          in: query
-          schema:
-            type: string
-            format: uuid
-          description: Required for provider-scoped ticket access.
         - name: status
-          in: query
-          schema:
-            type: string
-        - name: assignedTo
           in: query
           schema:
             type: string
@@ -8345,17 +8202,7 @@ paths:
       security:
         - cookieSession: []
       parameters:
-        - name: organizationId
-          in: query
-          schema:
-            type: string
-            format: uuid
-          description: Required for provider-scoped ticket access.
         - name: status
-          in: query
-          schema:
-            type: string
-        - name: assignedTo
           in: query
           schema:
             type: string
@@ -8392,6 +8239,10 @@ paths:
       operationId: SupportController_getTicket
       summary: GET /api/v1/support/tickets/{id}
       description: Implemented by apps/api/src/modules/support/support.controller.ts (SupportController.getTicket).
+      x-cloudpilot-roles:
+        - customer
+        - provider_admin
+        - provider_staff
       security:
         - cookieSession: []
       parameters:
@@ -8401,17 +8252,7 @@ paths:
           schema:
             type: string
             format: uuid
-        - name: organizationId
-          in: query
-          schema:
-            type: string
-            format: uuid
-          description: Required for provider-scoped ticket access.
         - name: status
-          in: query
-          schema:
-            type: string
-        - name: assignedTo
           in: query
           schema:
             type: string
@@ -8443,7 +8284,6 @@ paths:
       description: Implemented by apps/api/src/modules/support/support.controller.ts (SupportController.assignTicket).
       x-cloudpilot-roles:
         - provider_admin
-        - provider_staff
       security:
         - cookieSession: []
       parameters:
@@ -8453,17 +8293,7 @@ paths:
           schema:
             type: string
             format: uuid
-        - name: organizationId
-          in: query
-          schema:
-            type: string
-            format: uuid
-          description: Required for provider-scoped ticket access.
         - name: status
-          in: query
-          schema:
-            type: string
-        - name: assignedTo
           in: query
           schema:
             type: string
@@ -8502,6 +8332,10 @@ paths:
       operationId: SupportController_addMessage
       summary: POST /api/v1/support/tickets/{id}/messages
       description: Implemented by apps/api/src/modules/support/support.controller.ts (SupportController.addMessage).
+      x-cloudpilot-roles:
+        - customer
+        - provider_admin
+        - provider_staff
       security:
         - cookieSession: []
       parameters:
@@ -8511,17 +8345,7 @@ paths:
           schema:
             type: string
             format: uuid
-        - name: organizationId
-          in: query
-          schema:
-            type: string
-            format: uuid
-          description: Required for provider-scoped ticket access.
         - name: status
-          in: query
-          schema:
-            type: string
-        - name: assignedTo
           in: query
           schema:
             type: string
@@ -8560,6 +8384,10 @@ paths:
       operationId: SupportController_updateStatus
       summary: PATCH /api/v1/support/tickets/{id}/status
       description: Implemented by apps/api/src/modules/support/support.controller.ts (SupportController.updateStatus).
+      x-cloudpilot-roles:
+        - customer
+        - provider_admin
+        - provider_staff
       security:
         - cookieSession: []
       parameters:
@@ -8569,17 +8397,7 @@ paths:
           schema:
             type: string
             format: uuid
-        - name: organizationId
-          in: query
-          schema:
-            type: string
-            format: uuid
-          description: Required for provider-scoped ticket access.
         - name: status
-          in: query
-          schema:
-            type: string
-        - name: assignedTo
           in: query
           schema:
             type: string
@@ -8618,6 +8436,8 @@ paths:
       operationId: UpgradesController_getById
       summary: GET /api/v1/upgrade-requests/{id}
       description: Implemented by apps/api/src/modules/upgrades/upgrades.controller.ts (UpgradesController.getById).
+      x-cloudpilot-roles:
+        - customer
       security:
         - cookieSession: []
       parameters:
@@ -8627,10 +8447,6 @@ paths:
           schema:
             type: string
             format: uuid
-        - name: customerId
-          in: query
-          schema:
-            type: string
       responses:
         "200":
           description: Successful response
@@ -8655,7 +8471,6 @@ paths:
       description: Implemented by apps/api/src/modules/upgrades/upgrades.controller.ts (UpgradesController.approveUpgrade).
       x-cloudpilot-roles:
         - provider_admin
-        - provider_staff
       security:
         - cookieSession: []
       parameters:
@@ -8683,12 +8498,6 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/ApproveUpgradeRequest"
   /api/v1/upgrade-requests/{id}/confirm:
     post:
       tags:
@@ -8725,12 +8534,6 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/ConfirmUpgradeRequest"
   /api/v1/upgrade-requests/{id}/reject:
     post:
       tags:
@@ -8740,7 +8543,6 @@ paths:
       description: Implemented by apps/api/src/modules/upgrades/upgrades.controller.ts (UpgradesController.rejectUpgrade).
       x-cloudpilot-roles:
         - provider_admin
-        - provider_staff
       security:
         - cookieSession: []
       parameters:
@@ -8828,6 +8630,45 @@ paths:
           application/json:
             schema:
               $ref: "#/components/schemas/UpdateProfileRequest"
+  /api/v1/users/me/activity:
+    get:
+      tags:
+        - Users
+      operationId: UsersController_activity
+      summary: GET /api/v1/users/me/activity
+      description: Implemented by apps/api/src/modules/identity/controllers/users.controller.ts (UsersController.activity).
+      x-cloudpilot-roles:
+        - customer
+      security:
+        - cookieSession: []
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 10000
+            default: 1
+        - name: pageSize
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 25
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CustomerActivityPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
   /api/v1/vm-templates:
     get:
       tags:
@@ -8940,12 +8781,7 @@ paths:
         - customer
       security:
         - cookieSession: []
-      parameters:
-        - name: customerId
-          in: query
-          required: true
-          schema:
-            type: string
+      parameters: []
       responses:
         "200":
           description: Successful response
@@ -8977,11 +8813,6 @@ paths:
           schema:
             type: string
             format: uuid
-        - name: customerId
-          in: query
-          required: true
-          schema:
-            type: string
       responses:
         "200":
           description: Successful response
@@ -9015,11 +8846,6 @@ paths:
           schema:
             type: string
             format: uuid
-        - name: customerId
-          in: query
-          required: true
-          schema:
-            type: string
       responses:
         "200":
           description: Successful response
@@ -9053,11 +8879,6 @@ paths:
           schema:
             type: string
             format: uuid
-        - name: customerId
-          in: query
-          required: true
-          schema:
-            type: string
       responses:
         "200":
           description: Successful response
@@ -9109,12 +8930,6 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/CustomerIdBody"
   /api/v1/vms/{id}/start:
     post:
       tags:
@@ -9151,12 +8966,6 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/CustomerIdBody"
   /api/v1/vms/{id}/stop:
     post:
       tags:
@@ -9193,12 +9002,6 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/CustomerIdBody"
   /api/v1/vms/{id}/terminate:
     post:
       tags:
@@ -9235,12 +9038,6 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/CustomerIdBody"
   /api/v1/vms/{id}/upgrade-requests:
     get:
       tags:
@@ -9259,15 +9056,6 @@ paths:
           schema:
             type: string
             format: uuid
-        - name: customerId
-          in: query
-          required: true
-          schema:
-            type: string
-        - name: customerId
-          in: query
-          schema:
-            type: string
       responses:
         "200":
           description: Successful response
@@ -9342,11 +9130,11 @@ paths:
           schema:
             type: string
             format: uuid
-        - name: customerId
+        - name: limit
           in: query
-          required: true
           schema:
-            type: string
+            type: integer
+            default: 48
       responses:
         "200":
           description: Successful response
@@ -9628,6 +9416,121 @@ components:
         - page
         - pageSize
         - total
+    CustomerProvisioningProjection:
+      type: object
+      additionalProperties: false
+      properties:
+        orderId:
+          type: string
+          format: uuid
+        provisioning:
+          oneOf:
+            - type: object
+              additionalProperties: false
+              properties:
+                status:
+                  type: string
+                createdAt:
+                  type: string
+                  format: date-time
+                updatedAt:
+                  type: string
+                  format: date-time
+                startedAt:
+                  oneOf:
+                    - type: string
+                      format: date-time
+                    - type: "null"
+                completedAt:
+                  oneOf:
+                    - type: string
+                      format: date-time
+                    - type: "null"
+                retryAvailable:
+                  type: boolean
+              required:
+                - status
+                - createdAt
+                - updatedAt
+                - startedAt
+                - completedAt
+                - retryAvailable
+            - type: "null"
+        attempts:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              attemptNumber:
+                type: integer
+              stageReached:
+                oneOf:
+                  - type: string
+                  - type: "null"
+              startedAt:
+                type: string
+                format: date-time
+              completedAt:
+                oneOf:
+                  - type: string
+                    format: date-time
+                  - type: "null"
+              errorCode:
+                oneOf:
+                  - type: string
+                  - type: "null"
+            required:
+              - attemptNumber
+              - stageReached
+              - startedAt
+              - completedAt
+              - errorCode
+      required:
+        - orderId
+        - provisioning
+        - attempts
+    CustomerActivityItem:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        category:
+          type: string
+        label:
+          type: string
+        entityType:
+          type: string
+        entityId:
+          oneOf:
+            - type: string
+              format: uuid
+            - type: "null"
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - category
+        - label
+        - entityType
+        - entityId
+        - createdAt
+    CustomerActivityPage:
+      type: object
+      additionalProperties: false
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/CustomerActivityItem"
+        pagination:
+          $ref: "#/components/schemas/PageMeta"
+      required:
+        - data
+        - pagination
     RegisterRequest:
       type: object
       additionalProperties: false
@@ -10387,8 +10290,6 @@ components:
       type: object
       additionalProperties: false
       properties:
-        customerId:
-          type: string
         cpuCores:
           type: integer
           minimum: 1
@@ -10402,44 +10303,15 @@ components:
           minimum: 10
           maximum: 10240
       required:
-        - customerId
         - cpuCores
         - ramGb
         - storageGb
-    ConfirmUpgradeRequest:
-      type: object
-      additionalProperties: false
-      properties:
-        customerId:
-          type: string
-      required:
-        - customerId
-    ApproveUpgradeRequest:
-      type: object
-      additionalProperties: false
-      properties:
-        providerId:
-          type: string
-      required:
-        - providerId
     RejectUpgradeRequest:
       type: object
       additionalProperties: false
       properties:
-        providerId:
-          type: string
         reason:
           type: string
-      required:
-        - providerId
-    CustomerIdBody:
-      type: object
-      additionalProperties: false
-      properties:
-        customerId:
-          type: string
-      required:
-        - customerId
     JsonArray:
       type: array
       items:

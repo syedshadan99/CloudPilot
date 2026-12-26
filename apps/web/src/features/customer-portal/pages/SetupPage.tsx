@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { Button, CustomerShell, ErrorState, LoadingState, Panel, PortalPage, SimulationNote } from "../../../components/workspace/CustomerShell";
 import { PortalArt, PortalIcon } from "../../../components/workspace/PortalVisuals";
 import { portalApi, type Onboarding } from "../../../lib/api/portal";
-import { portalErrorText } from "../../../lib/api/client";
+import { PortalApiError, portalErrorText } from "../../../lib/api/client";
 
 const steps = ["welcome", "workload", "duration", "billing", "expertise", "recommendation", "complete"] as const;
 const labels: Record<(typeof steps)[number], string> = { welcome: "Welcome", workload: "Workload", duration: "Duration", billing: "Billing", expertise: "Expertise", recommendation: "Recommendation", complete: "Complete" };
@@ -20,6 +20,14 @@ export function SetupPage() {
   const step = steps[index];
   const next = steps[Math.min(index + 1, steps.length - 1)];
   const update = (key: string, value: string | number) => setValues((current) => ({ ...current, [key]: value }));
+  async function recoverConflict(caught: unknown) {
+    if (!(caught instanceof PortalApiError) || caught.status !== 409) return;
+    try {
+      const latest = await portalApi.onboarding();
+      setProgress(latest);
+      setValues(latest.responses ?? {});
+    } catch { /* Keep the original conflict visible if refresh also fails. */ }
+  }
   const canContinue = step === "welcome" || step === "workload" ? typeof values.workload === "string" && values.workload.length > 0 : step === "duration" ? Number(values.duration_days) >= 1 : step === "billing" ? typeof values.billing_cycle === "string" : step === "expertise" ? typeof values.technical_level === "string" : true;
   async function saveAndContinue() {
     setBusy(true); setError(null);
@@ -27,18 +35,18 @@ export function SetupPage() {
       if (step === "recommendation") {
         const done = await portalApi.completeOnboarding(); setProgress(done); return;
       }
-      const body: Record<string, unknown> = { currentStep: next };
+      const body: Record<string, unknown> = { currentStep: next, expectedConcurrencyToken: progress?.concurrencyToken };
       if (values.workload) body.workloadType = values.workload;
       if (values.duration_days) body.durationDays = Number(values.duration_days);
       if (values.billing_cycle) body.billingCycle = values.billing_cycle;
       if (values.technical_level) body.technicalLevel = values.technical_level;
       const saved = await portalApi.updateOnboarding(body); setProgress(saved); setValues(saved.responses ?? values);
-    } catch (caught) { setError(caught); } finally { setBusy(false); }
+    } catch (caught) { await recoverConflict(caught); setError(caught); } finally { setBusy(false); }
   }
   async function goBack() {
     if (index === 0) return;
     const previous = steps[index - 1]; setBusy(true); setError(null);
-    try { const saved = await portalApi.updateOnboarding({ currentStep: previous }); setProgress(saved); } catch (caught) { setError(caught); } finally { setBusy(false); }
+    try { const saved = await portalApi.updateOnboarding({ currentStep: previous, expectedConcurrencyToken: progress?.concurrencyToken }); setProgress(saved); setValues(saved.responses ?? values); } catch (caught) { await recoverConflict(caught); setError(caught); } finally { setBusy(false); }
   }
   if (loading) return <CustomerShell title="Personalized setup"><PortalPage code="C02" title="Make CloudPilot yours"><LoadingState /></PortalPage></CustomerShell>;
   if (!progress) return <CustomerShell title="Personalized setup"><PortalPage code="C02" title="Make CloudPilot yours"><ErrorState error={error} /></PortalPage></CustomerShell>;

@@ -11,7 +11,8 @@ const rows = extractRoutes().map((route) => {
   const operation = openapi.paths[pathValue][route.method];
   const body = operation.requestBody?.content?.["application/json"]?.schema?.$ref?.split("/").at(-1) ?? "—";
   const success = Object.keys(operation.responses).find((status) => /^2/.test(status)) ?? "—";
-  const ownership = route.roles.some((role) => role.startsWith("provider")) ? "Provider role + organizationId membership" : route.roles.includes("customer") ? "Authenticated customer + aggregate ownership" : route.public || route.versionNeutral ? "Public" : "Session principal (controller/service rules)";
+  const hasProviderRole = route.roles.some((role) => role.startsWith("provider"));
+  const ownership = route.path.startsWith("/api/v1/provider/") && hasProviderRole ? "Authenticated provider + service scope" : hasProviderRole && route.roles.includes("customer") ? "Authenticated session principal (self-scoped)" : route.roles.includes("customer") ? "Authenticated customer + aggregate ownership" : route.public || route.versionNeutral ? "Public" : "Session principal (controller/service rules)";
   return `| ${route.method.toUpperCase()} | \`${pathValue}\` | ${route.controller}.${route.methodName} | ${route.source} | ${route.public || route.versionNeutral ? "No" : "Yes"} | ${route.roles.join(", ") || "—"} | ${ownership} | ${!safeMethods.has(route.method) && !route.public && !route.versionNeutral ? "Yes" : "No"} | ${idempotentPaths.has(`${route.method} ${pathValue}`) ? "Yes" : "No"} | \`${body}\` | ${success} |`;
 });
 const output = path.join(repositoryRoot, "docs", "api", "endpoint-inventory.md");

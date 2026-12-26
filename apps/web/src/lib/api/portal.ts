@@ -1,4 +1,4 @@
-import { portalRequest, queryString } from "./client";
+import { PortalContractError, portalRequest, queryString } from "./client";
 
 export type Page<T> = { data: T[]; pagination: { page: number; pageSize: number; total: number } };
 export type AccountProfile = {
@@ -8,7 +8,7 @@ export type AccountProfile = {
     preferredCurrency?: string | null; billingEmail?: string | null; timezone?: string | null;
   } | null;
 };
-export type Onboarding = { currentStep: string; status: string; responses: Record<string, string | number>; completedAt: string | null; updatedAt: string };
+export type Onboarding = { currentStep: string; status: string; responses: Record<string, string | number>; completedAt: string | null; updatedAt: string; concurrencyToken: string };
 export type Template = {
   id: string; providerOrganizationId?: string; providerName?: string; name: string; slug?: string;
   description?: string | null; cpuCores: number; ramGb: number; storageGb: number; storageType?: string;
@@ -20,6 +20,20 @@ export type ChatSession = { id: string; title?: string | null; state?: string; c
 export type ChatMessage = { id: string; role: string; content: string; created_at?: string; createdAt?: string };
 export type ChatDetail = { session: ChatSession; messages: ChatMessage[]; requirements: Record<string, unknown> | null };
 export type Offer = Record<string, unknown> & { id: string; status?: string; currency?: string; finalPrice?: string; expiresAt?: string };
+export type FormalNegotiationConfig = {
+  templateId?: string;
+  organizationId?: string;
+  cpuCores?: number;
+  ramGb?: number;
+  storageGb?: number;
+  storageType?: string;
+  operatingSystem?: string;
+  bandwidthMbps?: number;
+  region?: string;
+  billingCycle: "hourly" | "daily" | "monthly";
+  rentalDurationDays: number;
+};
+export type NegotiationResult = { negotiationId: string; id?: string; state?: string; outcome: string; attempt: number; decision: Record<string, unknown>; offer: Offer | null; attempts?: unknown[] };
 export type Order = Record<string, unknown> & { id: string; status?: string; orderNumber?: string };
 export type Vm = Record<string, unknown> & { id: string; state?: string; hostname?: string; simulated_vm_id?: string };
 export type Invoice = Record<string, unknown> & { id: string; invoiceNumber?: string; status?: string; currency?: string; total?: string; amountPaid?: string };
@@ -30,9 +44,32 @@ export type Payment = Record<string, unknown>;
 export type UpgradeRequest = Record<string, unknown> & { id: string; status?: string };
 
 const pageParams = (page: number, pageSize: number) => ({ page, pageSize });
+const normalizeOffer = (value: Offer): Offer => {
+  const pricing = value.pricing && typeof value.pricing === "object" ? value.pricing as Record<string, unknown> : {};
+  return {
+    ...value,
+    basePrice: value.basePrice ?? pricing.basePrice,
+    discountPercent: value.discountPercent ?? pricing.discountPercent,
+    discountAmount: value.discountAmount ?? pricing.discountAmount,
+    finalPrice: value.finalPrice ?? pricing.finalPrice as string | undefined,
+    currency: value.currency ?? pricing.currency as string | undefined,
+    vmConfiguration: value.vmConfiguration ?? value.configuration,
+  };
+};
+const normalizeOrderResponse = (value: Record<string, unknown>): Order => {
+  const order = value.order && typeof value.order === "object" ? value.order as Order : value as Order;
+  const invoice = value.invoice && typeof value.invoice === "object" ? value.invoice as Record<string, unknown> : null;
+  return { ...order, ...(invoice?.id ? { invoiceId: invoice.id } : {}) };
+};
+const responseRows = <T,>(value: unknown): T[] => {
+  if (Array.isArray(value)) return value as T[];
+  if (value && typeof value === "object" && Array.isArray((value as { data?: unknown }).data)) return (value as { data: T[] }).data;
+  throw new PortalContractError("CloudPilot returned an unexpected list response.");
+};
 
 export const portalApi = {
   account: () => portalRequest<AccountProfile>("users/me"),
+  activity: (page = 1, pageSize = 25) => portalRequest<Page<Record<string, unknown>>>(`users/me/activity${queryString({ page, pageSize })}`),
   onboarding: () => portalRequest<Onboarding>("onboarding"),
   updateOnboarding: (body: Record<string, unknown>) => portalRequest<Onboarding>("onboarding", { method: "PATCH", body }),
   completeOnboarding: () => portalRequest<Onboarding>("onboarding/complete", { method: "POST", body: {} }),
@@ -45,37 +82,42 @@ export const portalApi = {
   message: (id: string, content: string) => portalRequest<{ userMessage: ChatMessage; assistantMessage: ChatMessage; requirements: Record<string, unknown> | null }>(`chat/sessions/${id}/messages`, { method: "POST", body: { content } }),
   requirements: (id: string) => portalRequest<Record<string, unknown> | null>(`chat/sessions/${id}/requirements`),
   updateRequirements: (id: string, body: Record<string, unknown>) => portalRequest<Record<string, unknown>>(`chat/sessions/${id}/requirements`, { method: "PUT", body }),
-  offers: (page = 1, pageSize = 25, status?: string) => portalRequest<Page<Offer>>(`offers${queryString({ ...pageParams(page, pageSize), status })}`),
-  offer: (id: string) => portalRequest<Offer>(`offers/${id}`),
-  offerEvents: (id: string) => portalRequest<Record<string, unknown>[]>(`offers/${id}/events`),
+  startNegotiation: (chatSessionId: string, config: FormalNegotiationConfig, idempotencyKey: string = crypto.randomUUID()) => portalRequest<NegotiationResult>("negotiations", { method: "POST", body: { chatSessionId, ...config }, idempotencyKey }).then((result) => ({ ...result, offer: result.offer ? normalizeOffer(result.offer) : null })),
+  counterNegotiation: (sessionId: string, body: { requestedDiscountPercent?: string; requestedPrice?: string; reason?: string }, idempotencyKey: string = crypto.randomUUID()) => portalRequest<NegotiationResult>(`negotiations/${sessionId}/counter`, { method: "POST", body, idempotencyKey }).then((result) => ({ ...result, offer: result.offer ? normalizeOffer(result.offer) : null })),
+  negotiation: (sessionId: string) => portalRequest<NegotiationResult>(`negotiations/${sessionId}`).then((result) => ({ ...result, offer: result.offer ? normalizeOffer(result.offer) : null })),
+  offers: (page = 1, pageSize = 25, status?: string) => portalRequest<Page<Offer>>(`offers${queryString({ ...pageParams(page, pageSize), status })}`).then((result) => ({ ...result, data: result.data.map(normalizeOffer) })),
+  offer: (id: string) => portalRequest<Offer>(`offers/${id}`).then(normalizeOffer),
+  offerEvents: (id: string) => portalRequest<unknown>(`offers/${id}/events`).then((result) => responseRows<Record<string, unknown>>(result)),
   declineOffer: (id: string, reason?: string) => portalRequest<Offer>(`offers/${id}/decline`, { method: "POST", body: reason ? { reason } : {}, idempotencyKey: crypto.randomUUID() }),
-  confirmOffer: (id: string) => portalRequest<{ order: Order; invoice: Invoice }>(`offers/${id}/confirm`, { method: "POST", body: {}, idempotencyKey: crypto.randomUUID() }),
+  confirmOffer: (id: string, idempotencyKey: string = crypto.randomUUID()) => portalRequest<{ order: Order; invoice: Invoice }>(`offers/${id}/confirm`, { method: "POST", body: {}, idempotencyKey }),
   orders: (page = 1, pageSize = 25) => portalRequest<Page<Order>>(`orders${queryString(pageParams(page, pageSize))}`),
-  order: (id: string) => portalRequest<Order>(`orders/${id}`),
-  orderEvents: (id: string) => portalRequest<Record<string, unknown>[]>(`orders/${id}/events`),
-  vms: (customerId?: string) => portalRequest<Vm[]>(`vms${queryString({ customerId })}`),
-  vm: (id: string, customerId?: string) => portalRequest<{ vm: Vm; events: Record<string, unknown>[] }>(`vms/${id}${queryString({ customerId })}`),
-  vmAction: (id: string, action: "start" | "stop" | "restart" | "terminate", customerId: string) => portalRequest<Vm>(`vms/${id}/${action}`, { method: "POST", body: { customerId } }),
-  usage: (id: string, customerId?: string, limit = 48) => portalRequest<UsageRecord[]>(`vms/${id}/usage${queryString({ customerId, limit })}`),
-  events: (id: string, customerId?: string) => portalRequest<Record<string, unknown>[]>(`vms/${id}/events${queryString({ customerId })}`),
+  order: (id: string) => portalRequest<Record<string, unknown>>(`orders/${id}`).then(normalizeOrderResponse),
+  orderEvents: (id: string) => portalRequest<unknown>(`orders/${id}/events`).then((result) => responseRows<Record<string, unknown>>(result)),
+  orderProvisioning: (id: string) => portalRequest<{ orderId: string; provisioning: Record<string, unknown> | null; attempts: Record<string, unknown>[] }>(`orders/${id}/provisioning`),
+  vms: () => portalRequest<Vm[]>("vms"),
+  vm: (id: string) => portalRequest<{ vm: Vm; events: Record<string, unknown>[] }>(`vms/${id}`),
+  vmAction: (id: string, action: "start" | "stop" | "restart" | "terminate") => portalRequest<Vm>(`vms/${id}/${action}`, { method: "POST", body: {} }),
+  usage: (id: string, limit = 48) => portalRequest<UsageRecord[]>(`vms/${id}/usage${queryString({ limit })}`),
+  events: (id: string) => portalRequest<Record<string, unknown>[]>(`vms/${id}/events`),
   billingSummary: () => portalRequest<Record<string, unknown>>("billing/summary"),
   charges: (page = 1, pageSize = 25) => portalRequest<Page<Record<string, unknown>>>(`billing/charges${queryString(pageParams(page, pageSize))}`),
   billingUsage: (page = 1, pageSize = 25) => portalRequest<Page<Record<string, unknown>>>(`billing/usage${queryString(pageParams(page, pageSize))}`),
   invoices: (page = 1, pageSize = 25, status?: string) => portalRequest<Page<Invoice>>(`invoices${queryString({ ...pageParams(page, pageSize), status })}`),
   invoice: (id: string) => portalRequest<Invoice>(`invoices/${id}`),
   invoicePayments: (id: string) => portalRequest<{ data: Payment[] }>(`invoices/${id}/payments`),
-  simulatedPayment: (body: { invoiceId: string; amount: string; currency: string }) => portalRequest<Payment>("payments/simulated", { method: "POST", body, idempotencyKey: crypto.randomUUID() }),
+  simulatedPayment: (body: { invoiceId: string; amount: string; currency: string }, idempotencyKey: string = crypto.randomUUID()) => portalRequest<Payment>("payments/simulated", { method: "POST", body, idempotencyKey }),
   payments: (page = 1, pageSize = 25) => portalRequest<Page<Payment>>(`payments${queryString(pageParams(page, pageSize))}`),
-  upgradeRequests: (vmId: string, customerId: string) => portalRequest<UpgradeRequest[]>(`vms/${vmId}/upgrade-requests${queryString({ customerId })}`),
-  createUpgrade: (vmId: string, body: { customerId: string; cpuCores: number; ramGb: number; storageGb: number }) => portalRequest<UpgradeRequest>(`vms/${vmId}/upgrade-requests`, { method: "POST", body }),
+  upgradeRequests: (vmId: string) => portalRequest<UpgradeRequest[]>(`vms/${vmId}/upgrade-requests`),
+  createUpgrade: (vmId: string, body: { cpuCores: number; ramGb: number; storageGb: number }) => portalRequest<UpgradeRequest>(`vms/${vmId}/upgrade-requests`, { method: "POST", body }),
   upgrade: (id: string) => portalRequest<UpgradeRequest>(`upgrade-requests/${id}`),
-  confirmUpgrade: (id: string, customerId: string) => portalRequest<UpgradeRequest>(`upgrade-requests/${id}/confirm`, { method: "POST", body: { customerId } }),
-  notifications: (userId: string, unreadOnly = false) => portalRequest<Notification[]>(`notifications${queryString({ userId, unreadOnly, limit: 50 })}`).then((items) => items.map((item) => ({ ...item, readAt: item.readAt ?? (item.read_at as string | null | undefined) }))),
-  unreadCount: (userId: string) => portalRequest<{ unreadCount?: number; count?: number }>(`notifications/unread-count${queryString({ userId })}`),
-  markNotificationRead: (id: string, userId: string) => portalRequest<Notification>(`notifications/${id}/read`, { method: "PATCH", body: { userId } }),
-  markAllNotificationsRead: (userId: string) => portalRequest<Record<string, unknown>>("notifications/read-all", { method: "PATCH", body: { userId } }),
-  tickets: (userId: string) => portalRequest<Ticket[]>(`support/tickets${queryString({ actorId: userId, role: "CUSTOMER" })}`),
-  ticket: (id: string, userId: string) => portalRequest<{ ticket: Ticket; messages: Record<string, unknown>[] }>(`support/tickets/${id}${queryString({ actorId: userId, role: "CUSTOMER" })}`),
-  createTicket: (body: { customerId: string; subject: string; description: string; priority?: string }) => portalRequest<Ticket>("support/tickets", { method: "POST", body }),
-  ticketMessage: (id: string, body: { senderId: string; senderRole: string; message: string }) => portalRequest<Record<string, unknown>>(`support/tickets/${id}/messages`, { method: "POST", body }),
+  confirmUpgrade: (id: string) => portalRequest<UpgradeRequest>(`upgrade-requests/${id}/confirm`, { method: "POST", body: {} }),
+  notifications: (unreadOnly = false) => portalRequest<Notification[]>(`notifications${queryString({ unreadOnly, limit: 50 })}`).then((items) => items.map((item) => ({ ...item, readAt: item.readAt ?? (item.read_at as string | null | undefined) }))),
+  unreadCount: () => portalRequest<{ unreadCount?: number; count?: number }>("notifications/unread-count"),
+  markNotificationRead: (id: string) => portalRequest<Notification>(`notifications/${id}/read`, { method: "PATCH" }),
+  markAllNotificationsRead: () => portalRequest<Record<string, unknown>>("notifications/read-all", { method: "PATCH" }),
+  tickets: () => portalRequest<Ticket[]>("support/tickets"),
+  ticket: (id: string) => portalRequest<{ ticket: Ticket; messages: Record<string, unknown>[] }>(`support/tickets/${id}`),
+  createTicket: (body: { subject: string; description: string; priority?: string; relatedOrderId?: string }) => portalRequest<Ticket>("support/tickets", { method: "POST", body }),
+  ticketMessage: (id: string, message: string) => portalRequest<Record<string, unknown>>(`support/tickets/${id}/messages`, { method: "POST", body: { message } }),
+  closeTicket: (id: string) => portalRequest<Ticket>(`support/tickets/${id}/status`, { method: "PATCH", body: { status: "CLOSED" } }),
 };
