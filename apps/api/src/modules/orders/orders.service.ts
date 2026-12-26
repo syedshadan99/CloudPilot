@@ -126,7 +126,7 @@ export class OrdersService {
       );
       await client.query(
         `INSERT INTO outbox_events (aggregate_type, aggregate_id, event_type, deduplication_key, payload)
-         VALUES ('order',$1,'order.accepted',$2,$3::jsonb) ON CONFLICT (deduplication_key) DO NOTHING`,
+         VALUES ('order',$1,'order.accepted',$2,$3::jsonb) ON CONFLICT (deduplication_key) WHERE deduplication_key IS NOT NULL DO NOTHING`,
         [order.id, `order.accepted:${order.id}`, JSON.stringify({ orderId: order.id, invoiceId: invoice.id, offerId: offer.id })],
       );
       await this.audit.record({ actorId: user.userId, organizationId: offer.organization_id, action: "order.accepted", entityType: "order", entityId: order.id, newData: { status: order.status, offerId: offer.id, invoiceId: invoice.id, acceptedOfferStatus: acceptedOffer.status } }, client);
