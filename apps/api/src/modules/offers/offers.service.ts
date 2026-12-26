@@ -78,7 +78,7 @@ export class OffersService {
   }
 
   async providerDecision(user: AuthenticatedPrincipal, offerId: string, organizationId: string, decision: "approved" | "rejected", reason: string, idempotencyKey: string) {
-    await this.assertProviderMember(user, organizationId);
+    await this.assertProviderMember(user, organizationId, true);
     const key = this.requireIdempotencyKey(idempotencyKey);
     const scope = `offer:provider-decision:${user.userId}:${offerId}`;
     const requestHash = NegotiationRepository.requestHash({ offerId, organizationId, decision, reason, actorId: user.userId });
@@ -134,9 +134,10 @@ export class OffersService {
     return this.repo.transitionOffer(client, offer, null, "expired", "offer_expired", "Offer expiry deadline reached");
   }
 
-  private async assertProviderMember(user: AuthenticatedPrincipal, organizationId: string): Promise<void> {
+  private async assertProviderMember(user: AuthenticatedPrincipal, organizationId: string, administratorOnly = false): Promise<void> {
     if (user.role !== "provider_admin" && user.role !== "provider_staff") throw new ForbiddenException("Provider role required");
-    await this.authorization.assertOrganizationMember(user.userId, organizationId);
+    if (administratorOnly && user.role !== "provider_admin") throw new ForbiddenException("Provider administrator role required");
+    await this.authorization.assertOrganizationMember(user.userId, organizationId, administratorOnly ? ["owner", "admin"] : undefined);
   }
 
   private publicOffer(offer: OfferRow) {

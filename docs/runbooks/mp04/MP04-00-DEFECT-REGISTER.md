@@ -1,0 +1,36 @@
+﻿# MP04.0 defect register
+
+Evidence baseline: Ayan at c751213. “User reported” means reported by project owner; source confirmations here do not independently reproduce HTTP behavior. Severity: Critical / High / Medium; target phase per roadmap.
+
+| ID | Classification / severity | Evidence and reproduction | Cause/gap and dependencies | Acceptance condition / target |
+|---|---|---|---|---|
+| CP-001 Personalized setup | User-reported failure + SOURCE-VERIFIED mismatch; High | Owner reports 400 fields currentStep/workloadType “should not exist”, then stale conflict. apps/api/src/modules/onboarding/onboarding.controller.ts uses import type for UpdateOnboardingDto on @Body; global ValidationPipe enables whitelist and forbidNonWhitelisted. SetupPage sends DTO fields declared in onboarding.dto.ts. | Runtime DTO metatype likely erased, explaining whitelist error. OnboardingRepository.updateProgress uses exact timestamp CAS after service reads; concurrent edits can legitimately conflict. Date precision and actual competing callers are unconfirmed. | Runtime DTO class metadata; valid fields persist after reload; invalid fields rejected; concurrency behavior deterministic; completion idempotent; unit + HTTP + disposable PostgreSQL tests. MP04.1. |
+| CP-002 Catalog filter | User-reported 400 + SOURCE-VERIFIED enum mismatch; High | Owner reports catalog Validation failed. CatalogPages.tsx sends operatingSystem=linux or windows; CatalogQueryDto permits only Ubuntu 24.04 LTS, Debian 12, Rocky Linux 9, Windows Server 2022. pageSize=100 is valid. | Linux and windows aliases are rejected by the DTO. Runtime 400 not independently captured. Cache/Bloom is not implicated by this payload mismatch. | UI values map to supported values; filters, pagination and cache fallback verified. MP04.2. |
+| CP-003 Configuration/quote | User-reported + SOURCE-VERIFIED request mismatch; High | CatalogPages.tsx initializes OS linux, region empty, templateId empty, then quote spreads the whole form. QuoteDto accepts OS only from supported list; optional UUID rejects present empty string; optional region rejects present empty string by regex. | Three payload hazards explain UUID/validation failures. Pricing/capacity are additional prerequisites. | Omit empty optional values; supported OS; valid template UUID; server-computed quote; tests cover custom/template cases. MP04.3. |
+| CP-004 Support ticket | User-reported submit failure + SOURCE-VERIFIED security contract gap; Critical | AccountPages.tsx sends customerId/senderId/senderRole. SupportController forwards actor identifiers and does not inject CurrentUser; SupportService compares ownership against caller-provided ID. Priority enum LOW/MEDIUM/HIGH/URGENT is valid. | Caller identity is not bound to session in these paths. Actual exploitability depends on global guard and route reachability, but identity must be principal-derived. Submission failure not reproduced; priority is not established as cause. | Principal-bound customer list/get/create/reply/close; provider membership for provider controls; IDOR/spoof tests and own-ticket successful persistence. MP04.3 security review. |
+| CP-005 Provisioning detail | SOURCE-VERIFIED capability gap; High | C10 route exists, but ProvisioningController is restricted to provider_admin/provider_staff; no customer-safe job detail route found. | Customer can see coarse order/VM state but not necessarily job attempts/stages. | Owned-order sanitized progress capability or accepted scope decision; foreign order denied. MP04.7. |
+| CP-006 Upgrade identity | SOURCE-VERIFIED security risk; Critical | UpgradesController accepts customerId DTO/query and request lookup by id; methods do not inject CurrentUser. | Service may trust supplied ID; cross-tenant IDOR plausible. | Principal-derived customer on request/list/get/confirm; provider role+membership on approve/reject; negative tests. MP04.7. |
+| CP-007 Notification identity | SOURCE-VERIFIED security risk; Critical | NotificationsController uses userId query/body and accepts userId/role on create; no CurrentUser binding in controller. | Authenticated user may target another user's records if service trusts supplied ID. | Principal-bound reads/read-state and trusted event creation; cross-account tests. MP04.7. |
+| CP-008 C14 selector | SOURCE-VERIFIED UI defect; Medium | OperationsPages.tsx UsagePage select has onChange={() => undefined}. | User selection does not change selected usage dataset. | Selection changes dataset/state predictably with errors/empty states; no redesign. MP04.5. |
+| CP-009 C13 console scope | Intentionally limited UI, capability absent; Low | VmsPage renders persisted events as text on /console; no console endpoint found. | Approved simulation can be read-only; no shell. | Label remains accurate; no fake execution. MP04.8. |
+| CP-010 Customer deactivation | SOURCE-VERIFIED missing capability; Medium | DeactivatePage says no account deactivation endpoint; no matching customer route found. | Lifecycle policy unresolved. | Owner decides supported flow or approves N/A; no false success. MP04.7. |
+| CP-011 Security management | SOURCE-VERIFIED partial capability; Medium | C23 supports logout-all; no customer session/device list or password-change route found. | Screen capability is narrower than full device/password management. | Verify logout-all revocation/CSRF and document omitted controls. MP04.7. |
+| CP-012 Activity completeness | SOURCE-VERIFIED limited source; Medium | C25 synthesizes orders/offers/VMs only; no customer activity endpoint. | Not an audit timeline; may be incomplete. | Declare scope and test populated/empty states; add API only if accepted. MP04.7/8. |
+
+## Additional risk classification
+
+| Risk | Classification | Evidence / next check |
+|---|---|---|
+| Provider-dependent offer approval | BLOCKED BY PREREQUISITE | Verify pending offer cannot be confirmed; MP04.4. |
+| Invoice itemization/payment history | NOT TESTED | API and tables exist; disposable integration test MP04.6. |
+| Idempotency/retry | NOT TESTED at UI level | Helpers generate a fresh UUID per call; test lost response and repeated action. MP04.4/6. |
+| Light/dark and responsive | NOT TESTED | Theme files exist; no customer visual E2E evidence identified. MP04.8/9. |
+| Replica/session compatibility | BLOCKED by Docker unavailable | ADR 0003 notes in-process limiter; test in MP04.9. |
+| Redis fallback/Bloom | Source-described, unit tests exist; runtime NOT TESTED | Disabled by default docs; reproduce baseline before attribution. MP04.9. |
+
+No CP issue is marked fixed. Runtime HTTP status was not independently captured.
+
+
+## CP-013 Negotiation-to-offer initiation
+
+**Classification/severity:** SOURCE-VERIFIED workflow gap; High. C05 NegotiationPage only calls chat sessions/messages; portalApi has no start/counter helper. NegotiationController exposes POST /negotiations and /:id/counter, but no customer UI caller was found. Inspected ChatService does not call NegotiationService. C04 custom path stores requirements but no formal negotiation call was found. Trace full C04/C05 path; connect existing secure negotiation actions to the customer flow without treating AI text as an offer. Verify persisted offer and provider review. Target MP04.4.

@@ -75,10 +75,11 @@ customers.
 | Method | Route | Access |
 | --- | --- | --- |
 | GET | `/provider/offers/pending-review?organizationId=uuid` | Provider admin/staff who belongs to the organization |
-| POST | `/provider/offers/:id/approve?organizationId=uuid` | Scoped provider admin/staff reviewer |
-| POST | `/provider/offers/:id/reject?organizationId=uuid` | Scoped provider admin/staff reviewer |
+| POST | `/provider/offers/:id/approve?organizationId=uuid` | Provider administrator with active owner/admin membership in the organization |
+| POST | `/provider/offers/:id/reject?organizationId=uuid` | Provider administrator with active owner/admin membership in the organization |
 
-Approval and rejection require a non-empty reason. The offer is locked and
+Provider staff can inspect the scoped review queue and evidence but cannot
+approve or reject. Approval and rejection require a non-empty reason. The offer is locked and
 server time is checked before the decision. An offer from another provider,
 already decided offer, or expired offer cannot be reviewed. Every decision is
 stored in `offer_approvals` and `offer_events` in the same transaction.

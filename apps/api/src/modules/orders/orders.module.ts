@@ -6,6 +6,7 @@ import { OffersModule } from "../offers/offers.module.js";
 import { NegotiationRepository } from "../negotiation/negotiation.repository.js";
 import { OfferConfirmationController, OrdersController } from "./orders.controller.js";
 import { OrdersService } from "./orders.service.js";
+import { ProvisioningModule } from "../provisioning/provisioning.module.js";
 
-@Module({ imports: [DatabaseModule, IdentityModule, OffersModule, AuditModule], controllers: [OfferConfirmationController, OrdersController], providers: [OrdersService, NegotiationRepository], exports: [OrdersService] })
+@Module({ imports: [DatabaseModule, IdentityModule, OffersModule, AuditModule, ProvisioningModule], controllers: [OfferConfirmationController, OrdersController], providers: [OrdersService, NegotiationRepository], exports: [OrdersService] })
 export class OrdersModule {}

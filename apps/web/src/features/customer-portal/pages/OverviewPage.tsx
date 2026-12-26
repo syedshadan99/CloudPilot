@@ -22,7 +22,7 @@ export function OverviewPage() {
   const load = useCallback(async () => {
     setLoading(true); setError(null);
     const [accountResult, onboardingResult, vmResult, offerResult, orderResult, invoiceResult, billingResult, notificationResult] = await Promise.allSettled([
-      portalApi.account(), portalApi.onboarding(), portalApi.vms(account?.id), portalApi.offers(), portalApi.orders(), portalApi.invoices(), portalApi.billingSummary(), account ? portalApi.notifications(account.id, true) : Promise.resolve([]),
+      portalApi.account(), portalApi.onboarding(), portalApi.vms(), portalApi.offers(), portalApi.orders(), portalApi.invoices(), portalApi.billingSummary(), account ? portalApi.notifications(true) : Promise.resolve([]),
     ]);
     const next: DashboardData = {};
     if (accountResult.status === "fulfilled") next.account = accountResult.value;

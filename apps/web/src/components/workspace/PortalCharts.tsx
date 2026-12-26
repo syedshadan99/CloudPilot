@@ -24,7 +24,7 @@ export function percentValue(value: unknown): number | null {
 function sampleDate(ms: number) { return new Date(ms).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }); }
 const series = [
   { label: 'CPU utilization', keys: ['cpuPercent', 'cpu_percent'], color: 'var(--portal-accent)' },
-  { label: 'Memory utilization', keys: ['memoryPercent', 'memory_percent'], color: 'var(--portal-primary)' },
+  { label: 'Memory utilization', keys: ['memoryPercent', 'memory_percent', 'ram_percent', 'ramPercent'], color: 'var(--portal-primary)' },
   { label: 'Storage utilization', keys: ['storagePercent', 'storage_percent'], color: 'var(--cp-color-secondary-medium)' },
 ] as const;
 export function UsageCharts({ records }: { records: UsageRecord[] }) {

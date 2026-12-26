@@ -1,5 +1,5 @@
-import { Transform } from "class-transformer";
-import { IsEmail, IsIn, IsOptional, IsString, Length, MaxLength } from "class-validator";
+import { Transform, Type } from "class-transformer";
+import { IsEmail, IsIn, IsInt, IsOptional, IsString, IsTimeZone, Length, Max, MaxLength, Min } from "class-validator";
 import { CUSTOMER_WORKLOADS, SUPPORTED_CURRENCIES } from "../identity.constants.js";
 
 const trim = ({ value }: { value: unknown }) => typeof value === "string" ? value.trim() : value;
@@ -35,6 +35,12 @@ export class UpdateProfileDto {
   @Transform(trim)
   @IsOptional()
   @IsString()
+  @IsTimeZone()
   @Length(1, 100)
   timezone?: string;
+}
+
+export class CustomerActivityQueryDto {
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(10000) page = 1;
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(100) pageSize = 25;
 }

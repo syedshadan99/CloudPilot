@@ -132,7 +132,7 @@ export function ProviderLayout({ children }: { children: ReactNode }) {
     if (!account) return;
     let live = true;
     const load = () => {
-      void providerApi.unreadNotifications(account.id).then(result => {
+      void providerApi.unreadNotifications().then(result => {
         if (live) dispatch(setUnreadNotifications(providerNumber(result.unreadCount)));
       }).catch(() => { if (live) dispatch(setUnreadNotifications(0)); });
     };
@@ -140,7 +140,6 @@ export function ProviderLayout({ children }: { children: ReactNode }) {
     window.addEventListener('cloudpilot-provider-notifications-changed', load);
     return () => { live = false; window.removeEventListener('cloudpilot-provider-notifications-changed', load); };
   }, [account?.id, dispatch]);
-
   const initials = useMemo(() => (account?.fullName ?? 'Provider').split(/\s+/).map((part) => part[0]).join('').slice(0, 2).toUpperCase(), [account?.fullName]);
   async function signOut() { setLogoutError(''); try { await logout(); navigate('/sign-in', { replace: true }); } catch (error) { setLogoutError(errorText(error)); } }
   return <div className="cp-provider" data-theme={theme} ref={ref}>

@@ -1,12 +1,10 @@
 import assert from "node:assert/strict";
 import test, { after } from "node:test";
 import pg from "pg";
+import { disposableDatabaseOptions } from "./test-database.mjs";
 
 const { Pool } = pg;
-const pool = new Pool(process.env.DATABASE_URL ? { connectionString: process.env.DATABASE_URL } : {
-  host: process.env.PGHOST ?? "127.0.0.1", port: Number(process.env.PGPORT ?? 5432),
-  database: process.env.PGDATABASE ?? "cloudpilot", user: process.env.PGUSER ?? "cloudpilot", password: process.env.PGPASSWORD ?? "",
-});
+const pool = new Pool(disposableDatabaseOptions());
 
 test("CP-06 schema exposes one-order/one-initial-invoice and payment gate primitives", async () => {
   const tables = await pool.query(`SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' AND table_name IN ('orders','order_events','billing_accounts','invoices','invoice_items','payment_records','capacity_reservations','idempotency_keys','outbox_events') ORDER BY table_name`);

@@ -93,9 +93,13 @@ an active customer session. Persisted steps are `welcome`, `workload`,
 Informational explanation/example UI screens do not add database enum values.
 
 PATCH accepts partial fields `currentStep`, `workloadType`, `durationDays`,
-`billingCycle`, `technicalLevel`, `preferredCurrency`, and `skip`. Responses
-are stored only from this allowlist. The server rejects jumps over a persisted
-step, direct `complete`, unbounded JSON, and client-supplied completion times.
+`billingCycle`, `technicalLevel`, `preferredCurrency`, and `skip`, plus the
+optional `expectedConcurrencyToken` returned by the latest onboarding read or
+update. Current clients send this token to detect stale tabs. Older requests
+without it remain accepted for first-time values and forward progress; they
+cannot rewind a step or replace an existing saved answer. Responses are stored
+only from the answer allowlist. The server rejects jumps over a persisted step,
+direct `complete`, unbounded JSON, and client-supplied completion times.
 Completion requires workload, positive bounded duration, billing cycle, and
 technical level. Repeated completion returns the completed record.
 
@@ -110,3 +114,21 @@ password. Recovery and resend responses do not reveal account existence.
 The current login, registration, resend and recovery limits are bounded
 in-process limits documented as single-instance demo behavior. They are not
 restart-safe or multi-instance-safe.
+
+## Notifications and account history
+
+`GET /notifications`, `GET /notifications/unread-count`,
+`PATCH /notifications/:id/read`, and `PATCH /notifications/read-all` require a
+session and derive the recipient from that session. Notification recipient IDs
+are not accepted in queries or mutation bodies. The former public notification
+creation route has been removed; notification generation is an internal service
+operation and currently has no verified domain-event caller. Customer-safe
+notification delivery is tracked as an MP04.7 capability until event producers
+are connected and tested.
+
+The old `/audit/logs` controller routes have been removed because they accepted
+caller-supplied actor IDs and role strings and did not provide a safe customer
+projection. The internal audit writer remains available to domain services.
+The C25 timeline currently derives from customer-owned offer, order, and VM
+records; it is not a complete audit-event feed. A customer-safe projection is
+tracked for MP04.7.

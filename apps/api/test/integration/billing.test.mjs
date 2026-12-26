@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import test, { after } from "node:test";
 import pg from "pg";
+import { disposableDatabaseOptions } from "./test-database.mjs";
 
-const pool = new pg.Pool(process.env.DATABASE_URL ? { connectionString: process.env.DATABASE_URL } : { host: process.env.PGHOST ?? "127.0.0.1", port: Number(process.env.PGPORT ?? 5432), database: process.env.PGDATABASE ?? "cloudpilot", user: process.env.PGUSER ?? "cloudpilot", password: process.env.PGPASSWORD ?? "" });
+const pool = new pg.Pool(disposableDatabaseOptions());
 
 test("CP-07 migration exposes durable billing period and source idempotency primitives", async () => {
   const tables = await pool.query("SELECT to_regclass('public.billing_periods') AS billing_periods");

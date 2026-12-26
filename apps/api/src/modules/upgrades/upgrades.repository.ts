@@ -1,6 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { DatabaseService } from "../../database/database.service.js";
-import { calculateMonthlyPrice, type VmSpec } from "./pricing-calculator.js";
+import type { VmSpec } from "./pricing-calculator.js";
 
 const statusToDatabase: Record<UpgradeRequestRow["status"], string> = {
   PENDING_APPROVAL: "requested",
@@ -22,14 +22,6 @@ const statusFromDatabase: Record<string, UpgradeRequestRow["status"]> = {
   cancelled: "CANCELLED",
 };
 
-function monthlyPrice(configuration: Record<string, unknown>): string {
-  return calculateMonthlyPrice({
-    cpuCores: Number(configuration.cpuCores ?? configuration.cpu_cores ?? 0),
-    ramGb: Number(configuration.ramGb ?? configuration.ram_gb ?? 0),
-    storageGb: Number(configuration.storageGb ?? configuration.storage_gb ?? 0),
-  }).toFixed(2);
-}
-
 function mapRow(row: Record<string, any>): UpgradeRequestRow {
   const oldConfiguration = row.previous_configuration ?? {};
   const newConfiguration = row.requested_configuration ?? {};
@@ -41,11 +33,11 @@ function mapRow(row: Record<string, any>): UpgradeRequestRow {
     vm_id: row.vm_id,
     old_configuration: oldConfiguration,
     new_configuration: newConfiguration,
-    old_monthly_price: monthlyPrice(oldConfiguration),
-    new_monthly_price: monthlyPrice(newConfiguration),
+    old_monthly_price: null,
+    new_monthly_price: null,
     price_difference: String(row.price_difference),
     status,
-    customer_confirmed_at: row.customer_confirmed_at ?? row.requested_at ?? null,
+    customer_confirmed_at: row.customer_confirmed_at ?? null,
     provider_approved_at: row.approved_at ?? null,
     approved_by: row.reviewed_by ?? null,
     rejection_reason: status === "REJECTED" ? row.failure_reason ?? null : null,
@@ -65,8 +57,8 @@ export interface UpgradeRequestRow {
   vm_id: string;
   old_configuration: VmSpec & { os?: string };
   new_configuration: VmSpec & { os?: string };
-  old_monthly_price: string;
-  new_monthly_price: string;
+  old_monthly_price: string | null;
+  new_monthly_price: string | null;
   price_difference: string;
   status:
     | "PENDING_APPROVAL"
@@ -106,7 +98,7 @@ export class UpgradesRepository {
       `INSERT INTO upgrade_requests
          (customer_id, vm_id, previous_configuration, requested_configuration,
           price_difference, currency, status, requested_at, customer_confirmed_at)
-       VALUES ($1, $2, $3, $4, $5, 'USD', 'requested', NOW(), NOW())
+       VALUES ($1, $2, $3, $4, $5, 'USD', 'requested', NOW(), NULL)
        RETURNING *`,
       [
         params.customerId,
@@ -125,6 +117,18 @@ export class UpgradesRepository {
       [id],
     );
     return r.rows[0] ? mapRow(r.rows[0] as unknown as Record<string, any>) : undefined;
+  }
+
+  async providerOrganizationIdForRequest(id: string): Promise<string | undefined> {
+    const r = await this.db.query<{ organization_id: string }>(
+      `SELECT o.organization_id
+         FROM upgrade_requests ur
+         JOIN virtual_machines vm ON vm.id = ur.vm_id
+         JOIN orders o ON o.id = vm.order_id
+        WHERE ur.id = $1`,
+      [id],
+    );
+    return r.rows[0]?.organization_id;
   }
 
   async findActiveByVmId(vmId: string): Promise<UpgradeRequestRow | undefined> {

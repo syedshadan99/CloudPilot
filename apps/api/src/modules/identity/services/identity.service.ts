@@ -15,7 +15,7 @@ import type { AuthenticatedPrincipal } from "../../../common/auth/authenticated-
 import type { EmailMessage } from "./email-delivery.service.js";
 import { EMAIL_DELIVERY, type EmailDelivery } from "./email-delivery.service.js";
 import { IdentityRepository, type AccountRow, type OrganizationMembershipSummary, type UserRow } from "../repositories/identity.repository.js";
-import type { EmailCredentialDto, LoginDto, RegisterDto, ResetPasswordDto, TokenCredentialDto, UpdateProfileDto } from "../dto/index.js";
+import type { CustomerActivityQueryDto, EmailCredentialDto, LoginDto, RegisterDto, ResetPasswordDto, TokenCredentialDto, UpdateProfileDto } from "../dto/index.js";
 import { PasswordService } from "./password.service.js";
 import { generateToken, hashToken } from "./token.service.js";
 import { RateLimiterService } from "./rate-limiter.service.js";
@@ -182,6 +182,10 @@ export class IdentityService {
       ? await this.repo.findMembershipsForUser(userId)
       : [];
     return this.publicAccount(updated, memberships);
+  }
+
+  async customerActivity(userId: string, query: CustomerActivityQueryDto) {
+    return this.repo.listCustomerActivity(userId, query.page, query.pageSize);
   }
 
   async assertActiveCustomer(userId: string): Promise<void> {
