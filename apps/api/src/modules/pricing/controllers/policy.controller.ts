@@ -1,4 +1,5 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query } from "@nestjs/common";
+import { Body, Controller, Get, Param, Patch, Post, Query } from "@nestjs/common";
+import { ParseUuidPipe } from "../../../common/pipes/parse-uuid.pipe.js";
 import { CurrentUser, Roles } from "../../../common/decorators/index.js";
 import type { AuthenticatedPrincipal } from "../../../common/auth/authenticated-principal.js";
 import { CreateNegotiationPolicyDto, PolicyEvaluationDto, PricingOrganizationQueryDto, UpdateNegotiationPolicyDto } from "../dto/pricing.dto.js";
@@ -13,7 +14,7 @@ export class PolicyController {
   list(@CurrentUser() user: AuthenticatedPrincipal, @Query() query: PricingOrganizationQueryDto) { return this.policies.list(user, query.organizationId, query.page, query.pageSize); }
 
   @Get(":id")
-  get(@CurrentUser() user: AuthenticatedPrincipal, @Param("id", ParseUUIDPipe) id: string, @Query() query: PricingOrganizationQueryDto) { return this.policies.get(user, query.organizationId, id); }
+  get(@CurrentUser() user: AuthenticatedPrincipal, @Param("id", ParseUuidPipe) id: string, @Query() query: PricingOrganizationQueryDto) { return this.policies.get(user, query.organizationId, id); }
 
   @Post()
   @Roles("provider_admin")
@@ -21,15 +22,15 @@ export class PolicyController {
 
   @Patch(":id")
   @Roles("provider_admin")
-  update(@CurrentUser() user: AuthenticatedPrincipal, @Param("id", ParseUUIDPipe) id: string, @Query() query: PricingOrganizationQueryDto, @Body() dto: UpdateNegotiationPolicyDto) { return this.policies.update(user, query.organizationId, id, dto as unknown as Record<string, unknown>); }
+  update(@CurrentUser() user: AuthenticatedPrincipal, @Param("id", ParseUuidPipe) id: string, @Query() query: PricingOrganizationQueryDto, @Body() dto: UpdateNegotiationPolicyDto) { return this.policies.update(user, query.organizationId, id, dto as unknown as Record<string, unknown>); }
 
   @Post(":id/activate")
   @Roles("provider_admin")
-  activate(@CurrentUser() user: AuthenticatedPrincipal, @Param("id", ParseUUIDPipe) id: string, @Query() query: PricingOrganizationQueryDto) { return this.policies.activate(user, query.organizationId, id); }
+  activate(@CurrentUser() user: AuthenticatedPrincipal, @Param("id", ParseUuidPipe) id: string, @Query() query: PricingOrganizationQueryDto) { return this.policies.activate(user, query.organizationId, id); }
 
   @Post(":id/deactivate")
   @Roles("provider_admin")
-  deactivate(@CurrentUser() user: AuthenticatedPrincipal, @Param("id", ParseUUIDPipe) id: string, @Query() query: PricingOrganizationQueryDto) { return this.policies.deactivate(user, query.organizationId, id); }
+  deactivate(@CurrentUser() user: AuthenticatedPrincipal, @Param("id", ParseUuidPipe) id: string, @Query() query: PricingOrganizationQueryDto) { return this.policies.deactivate(user, query.organizationId, id); }
 
   @Post("evaluate")
   @Roles("provider_admin", "provider_staff")

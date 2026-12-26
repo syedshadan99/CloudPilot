@@ -11,7 +11,7 @@ function SupportContent() {
   const scope = useProviderScope()!; const { account } = useAuth(); const { id } = useParams(); const navigate = useNavigate();
   const [tickets, setTickets] = useState<JsonRecord[]>([]);
   const [team, setTeam] = useState<JsonRecord[]>([]);
-  const [detail, setDetail] = useState<JsonRecord | null>(null);
+  const [detail, setDetail] = useState<{ ticket: JsonRecord; messages: JsonRecord[] } | null>(null);
   const [statusFilter, setStatusFilter] = useState('');
   const [loading, setLoading] = useState(true); const [busy, setBusy] = useState(false); const [error, setError] = useState('');
   const [reply, setReply] = useState(''); const [nextStatus, setNextStatus] = useState(''); const [assignee, setAssignee] = useState('');
@@ -20,7 +20,7 @@ function SupportContent() {
   useEffect(() => {
     let live = true; setLoading(true); setError('');
     void Promise.all([
-      providerApi.supportTickets({ ...scope, status: statusFilter || undefined }),
+      providerApi.supportTickets({ status: statusFilter || undefined }),
       providerApi.team({ ...scope, page: 1, pageSize: 50 }),
     ]).then(([ticketRows, teamPage]) => {
       if (!live) return;
@@ -36,7 +36,7 @@ function SupportContent() {
   useEffect(() => {
     if (!activeId) { setDetail(null); return; }
     let live = true;
-    void providerApi.supportTicket(activeId, scope).then((value) => {
+    void providerApi.supportTicket(activeId).then((value) => {
       if (!live) return;
       setDetail(value);
       const ticket = asRecord(value.ticket);
@@ -46,13 +46,13 @@ function SupportContent() {
       if (live) setError(reason instanceof Error ? reason.message : 'Unable to load ticket thread.');
     });
     return () => { live = false; };
-  }, [activeId, scope.organizationId, revision]);
+  }, [activeId, revision]);
 
   async function sendReply(event: FormEvent) {
     event.preventDefault(); if (!account || !activeId || !reply.trim() || busy) return;
     setBusy(true); setError('');
     try {
-      await providerApi.replySupportTicket(activeId, scope, account.id, reply.trim());
+      await providerApi.replySupportTicket(activeId, reply.trim());
       setReply('');
       reload(n => n + 1);
     } catch (reason) {
@@ -64,7 +64,7 @@ function SupportContent() {
     if (!account || !activeId || !nextStatus || busy) return;
     setBusy(true); setError('');
     try {
-      await providerApi.updateSupportTicketStatus(activeId, scope, account.id, nextStatus);
+      await providerApi.updateSupportTicketStatus(activeId, nextStatus);
       reload(n => n + 1);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Unable to update ticket status.');
@@ -75,7 +75,7 @@ function SupportContent() {
     if (!account || !activeId || !assignee || busy) return;
     setBusy(true); setError('');
     try {
-      await providerApi.assignSupportTicket(activeId, scope, account.id, assignee);
+      await providerApi.assignSupportTicket(activeId, assignee);
       reload(n => n + 1);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Unable to assign ticket.');
@@ -84,6 +84,7 @@ function SupportContent() {
 
   const ticket = asRecord(detail?.ticket);
   const messages = asArray(detail?.messages);
+  const isAdmin = account?.role === 'provider_admin';
 
   return <ProviderPage eyebrow="Governance / support" title="Support workspace" description="Organization-scoped customer tickets, assignment, and responses." actions={<ProviderButton kind="secondary" disabled={loading} onClick={() => reload(n => n + 1)}>Refresh</ProviderButton>}>
     <ProviderState loading={loading} error={!tickets.length && error ? error : undefined}>
@@ -91,7 +92,7 @@ function SupportContent() {
       <div className="cp-provider-grid cp-provider-grid-2">
         <ProviderPanel title="Organization ticket queue" icon="support">
           <div className="cp-provider-filter"><label className="cp-provider-field"><span>Status</span><select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}><option value="">All statuses</option>{['OPEN', 'IN_PROGRESS', 'WAITING_ON_CUSTOMER', 'RESOLVED', 'CLOSED'].map(s => <option key={s} value={s}>{s.replaceAll('_', ' ')}</option>)}</select></label></div>
-          {tickets.length ? <ul className="cp-provider-list">{tickets.map(row => <li key={providerText(row.id)}><div><button type="button" className="cp-provider-link-button" onClick={() => navigate(`/provider/support/${providerText(row.id)}`)}>{providerText(row.subject)}</button><span>{providerText(row.customerName, providerText(row.customerId))} · {providerText(row.priority)}</span></div><ProviderStatus value={row.status} /></li>)}</ul> : <p className="cp-provider-empty-note">No support tickets belong to customers of this organization.</p>}
+          {tickets.length ? <ul className="cp-provider-list">{tickets.map(row => <li key={providerText(row.id)}><div><button type="button" className="cp-provider-link-button" onClick={() => navigate(`/provider/support/${providerText(row.id)}`)}>{providerText(row.subject)}</button><span>{providerText(row.customerName, providerText(row.customerId))} · {providerText(row.priority)}</span></div><ProviderStatus value={row.status} /></li>)}</ul> : <p className="cp-provider-empty-note">No support tickets belong to this organization or account.</p>}
         </ProviderPanel>
         <ProviderPanel title={ticket.id ? providerText(ticket.subject, 'Ticket thread') : 'Select a ticket'} icon="message">
           {ticket.id ? <>
@@ -99,14 +100,16 @@ function SupportContent() {
               <div><dt>Customer</dt><dd>{providerText(ticket.customerName, providerText(ticket.customerId))}</dd></div>
               <div><dt>Priority</dt><dd>{providerText(ticket.priority)}</dd></div>
               <div><dt>Status</dt><dd><ProviderStatus value={ticket.status} /></dd></div>
-              <div><dt>Assigned to</dt><dd>{providerText(ticket.assignedToName, 'Unassigned')}</dd></div>
+              <div><dt>Assigned to</dt><dd>{providerText(team.find(m => m.id === (ticket.assignedTo ?? ticket.assigned_to))?.fullName, providerText(ticket.assignedTo ?? ticket.assigned_to, 'Unassigned'))}</dd></div>
             </dl>
             <p className="cp-provider-empty-note">{providerText(ticket.description)}</p>
             <div className="cp-provider-form-grid">
               <label className="cp-provider-field"><span>Status</span><select value={nextStatus} onChange={e => setNextStatus(e.target.value)}>{['OPEN', 'IN_PROGRESS', 'WAITING_ON_CUSTOMER', 'RESOLVED', 'CLOSED'].map(s => <option key={s} value={s}>{s.replaceAll('_', ' ')}</option>)}</select></label>
               <ProviderButton kind="secondary" type="button" disabled={busy} onClick={() => void applyStatus()}>Update status</ProviderButton>
-              <label className="cp-provider-field"><span>Assign member</span><select value={assignee} onChange={e => setAssignee(e.target.value)}><option value="">Select member…</option>{team.map(m => <option key={providerText(m.id)} value={providerText(m.id)}>{providerText(m.fullName)} ({providerText(m.role)})</option>)}</select></label>
-              <ProviderButton kind="secondary" type="button" disabled={busy || !assignee} onClick={() => void applyAssign()}>Assign</ProviderButton>
+              {isAdmin && <>
+                <label className="cp-provider-field"><span>Assign member</span><select value={assignee} onChange={e => setAssignee(e.target.value)}><option value="">Select member…</option>{team.map(m => <option key={providerText(m.id)} value={providerText(m.id)}>{providerText(m.fullName)} ({providerText(m.role)})</option>)}</select></label>
+                <ProviderButton kind="secondary" type="button" disabled={busy || !assignee} onClick={() => void applyAssign()}>Assign</ProviderButton>
+              </>}
             </div>
             <h3 className="cp-provider-subtitle">Conversation</h3>
             {messages.length ? messages.map((msg, i) => <div className="cp-provider-transcript" key={providerText(msg.id, String(i))}><span>{providerText(msg.senderRole)} {msg.senderName ? `· ${providerText(msg.senderName)}` : ''}</span><p>{providerText(msg.message)}</p><time>{providerDate(msg.createdAt)}</time></div>) : <p className="cp-provider-empty-note">No replies yet.</p>}
@@ -176,7 +179,7 @@ export function ProviderNotificationsPage() {
   const [error, setError] = useState(''); const [revision, reload] = useState(0); const [onlyUnread, setOnlyUnread] = useState(false);
   useEffect(() => {
     if (!account) return; let live = true; setLoading(true); setError('');
-    void providerApi.notifications(account.id).then(value => {
+    void providerApi.notifications().then(value => {
       if (!live) return;
       setRows(value);
       dispatch(setUnreadNotifications(value.filter(row => !row.readAt).length));
@@ -186,8 +189,8 @@ export function ProviderNotificationsPage() {
   async function mark(id?: string) {
     if (!account) return; setBusy(true); setError('');
     try {
-      if (id) await providerApi.markNotificationRead(id, account.id);
-      else await providerApi.markAllNotificationsRead(account.id);
+      if (id) await providerApi.markNotificationRead(id);
+      else await providerApi.markAllNotificationsRead();
       reload(x => x + 1);
       window.dispatchEvent(new Event('cloudpilot-provider-notifications-changed'));
     } catch (reason) { setError(reason instanceof Error ? reason.message : 'Unable to update notifications.'); } finally { setBusy(false); }

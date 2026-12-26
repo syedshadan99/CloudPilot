@@ -142,8 +142,8 @@ function VmDetailContent() {
     if (decision === 'approve' && !window.confirm('Approve and apply this VM configuration resize?')) return;
     setBusy(true); setActionError('');
     try {
-      if (decision === 'approve') await providerApi.approveUpgrade(requestId, account.id);
-      else await providerApi.rejectUpgrade(requestId, account.id, reason);
+      if (decision === 'approve') await providerApi.approveUpgrade(requestId);
+      else await providerApi.rejectUpgrade(requestId, reason);
       reload(n => n + 1);
     } catch (reasonErr) {
       setActionError(reasonErr instanceof Error ? reasonErr.message : 'Unable to update upgrade request.');

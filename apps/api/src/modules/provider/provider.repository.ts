@@ -476,7 +476,7 @@ export class ProviderRepository {
               ur.vm_id, vm.hostname, vm.simulated_vm_id, vm.state AS vm_state,
               ur.previous_configuration, ur.requested_configuration, ur.status,
               ur.price_difference, ur.currency, ur.requested_at, ur.approved_at,
-              ur.effective_at, ur.rejection_reason
+              ur.effective_at, ur.failure_reason AS rejection_reason
        FROM upgrade_requests ur
        JOIN virtual_machines vm ON vm.id = ur.vm_id
        JOIN orders o ON o.id = vm.order_id
