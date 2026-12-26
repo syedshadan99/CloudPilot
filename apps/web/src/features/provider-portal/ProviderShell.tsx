@@ -4,21 +4,30 @@ import { CloudPilotLogo } from '../../components/brand/CloudPilotLogo';
 import { PortalIcon, PortalArt } from '../../components/workspace/PortalVisuals';
 import { useAuth } from '../auth/context/AuthProvider';
 import { errorText } from '../auth/api/auth.api';
+import { useAppDispatch, useAppSelector } from '../../store';
+import {
+  clearProviderOrganization,
+  selectProviderOrganization,
+  setProviderOrganizations,
+  setUnreadNotifications,
+  toggleThemeMode,
+  type ProviderOrgSummary,
+} from '../../store/providerSlice';
 import { providerApi, providerDate, providerMoney, providerNumber, providerText, uuidShape, type JsonRecord, type ProviderQuery } from './api/provider';
 import './provider.css';
 import './premium-provider.css';
 import { useProviderMotion } from './useProviderMotion';
 
-type NavItem = { label: string; to: string; icon: string; admin?: boolean };
+type NavItem = { label: string; to: string; icon: string };
 type NavGroup = { label: string; items: NavItem[] };
 const navGroups: NavGroup[] = [
   { label: 'Overview', items: [{ label: 'Dashboard', to: '/provider', icon: 'overview' }] },
-    { label: 'Commerce', items: [
+  { label: 'Commerce', items: [
     { label: 'Customers', to: '/provider/customers', icon: 'profile' },
     { label: 'VM templates', to: '/provider/templates', icon: 'catalog' },
     { label: 'Capacity pools', to: '/provider/capacity', icon: 'server' },
-    { label: 'Pricing', to: '/provider/pricing', icon: 'billing', admin: true },
-    { label: 'Policies', to: '/provider/policies', icon: 'scale', admin: true },
+    { label: 'Pricing', to: '/provider/pricing', icon: 'billing' },
+    { label: 'Policies', to: '/provider/policies', icon: 'scale' },
     { label: 'Deals & review', to: '/provider/deals', icon: 'offers' },
   ] },
   { label: 'Operations', items: [{ label: 'Orders', to: '/provider/orders', icon: 'orders' }, { label: 'Virtual machines', to: '/provider/vms', icon: 'server' }] },
@@ -33,54 +42,108 @@ export function providerOrganizationId(account: { profile?: unknown } | null): s
   return '';
 }
 
+export function providerOrganizations(account: { profile?: unknown } | null): ProviderOrgSummary[] {
+  const profile = account?.profile;
+  if (typeof profile !== 'object' || profile === null || !('organizations' in profile)) return [];
+  const list = (profile as { organizations?: unknown }).organizations;
+  if (!Array.isArray(list)) return [];
+  return list.filter((entry): entry is ProviderOrgSummary =>
+    typeof entry === 'object' && entry !== null &&
+    typeof (entry as ProviderOrgSummary).id === 'string' &&
+    typeof (entry as ProviderOrgSummary).name === 'string' &&
+    typeof (entry as ProviderOrgSummary).memberRole === 'string',
+  );
+}
+
 const ScopeContext = createContext<ProviderQuery | null>(null);
 export function useProviderScope(): ProviderQuery | null { return useContext(ScopeContext); }
 function savedScope(accountId: string): string { try { return localStorage.getItem(`cloudpilot-provider-organization:${accountId}`) ?? ''; } catch { return ''; } }
 function rememberScope(accountId: string, id: string) { try { localStorage.setItem(`cloudpilot-provider-organization:${accountId}`, id); } catch { /* optional */ } }
-function ProviderScopeNotice({ value, onChange, submit, busy, error }: { value: string; onChange: (value: string) => void; submit: () => void; busy: boolean; error: string }) {
- return <div className="cp-provider-page"><ProviderHero eyebrow="Secure workspace" title="Your operations, in one place." description="Choose an authorized organization to open its commerce, infrastructure and reporting workspace." art="cloud" />
- <section className="cp-provider-scope cp-provider-panel" data-portal-reveal><div className="cp-provider-scope-icon"><PortalIcon name="security" size={24}/></div><div><h2>Select your provider organization</h2><p>Enter the organization UUID supplied by your administrator. CloudPilot verifies your membership before loading any organization data.</p></div><form onSubmit={event => { event.preventDefault(); submit(); }}><label className="cp-provider-field"><span>Organization UUID</span><input value={value} onChange={event => onChange(event.target.value)} placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" autoComplete="off" required /></label><ProviderButton disabled={busy}>{busy ? 'Checking access…' : 'Open workspace'}</ProviderButton></form>{error && <p className="cp-provider-scope-error" role="alert">{error}</p>}<p className="cp-provider-scope-help">Your last authorized organization is remembered on this browser for your account. No organization is selected automatically without a server access check.</p></section></div>;
+function ProviderScopeNotice({ value, onChange, organizations, submit, busy, error }: { value: string; onChange: (value: string) => void; organizations: ProviderOrgSummary[]; submit: (explicitId?: string) => void; busy: boolean; error: string }) {
+  return <div className="cp-provider-page"><ProviderHero eyebrow="Secure workspace" title="Your operations, in one place." description="Choose an authorized organization to open its commerce, infrastructure and reporting workspace." art="cloud" />
+    <section className="cp-provider-scope cp-provider-panel" data-portal-reveal><div className="cp-provider-scope-icon"><PortalIcon name="security" size={24}/></div><div><h2>Select your provider organization</h2><p>Choose an assigned organization or enter an organization UUID supplied by your administrator. CloudPilot verifies your membership before loading any data.</p></div><form onSubmit={event => { event.preventDefault(); submit(); }}>{organizations.length > 0 && <label className="cp-provider-field"><span>Authorized organizations</span><select value={organizations.some(o => o.id === value) ? value : ''} onChange={event => { onChange(event.target.value); if (event.target.value) submit(event.target.value); }}><option value="">Select organization…</option>{organizations.map(org => <option key={org.id} value={org.id}>{org.name} ({org.memberRole})</option>)}</select></label>}<label className="cp-provider-field"><span>Organization UUID</span><input value={value} onChange={event => onChange(event.target.value)} placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" autoComplete="off" required /></label><ProviderButton disabled={busy}>{busy ? 'Checking access…' : 'Open workspace'}</ProviderButton></form>{error && <p className="cp-provider-scope-error" role="alert">{error}</p>}<p className="cp-provider-scope-help">Your last authorized organization is remembered on this browser for your account. No organization is selected automatically without a server access check.</p></section></div>;
 }
+
 export function ProviderLayout({ children }: { children: ReactNode }) {
   const { account, logout } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
+  const dispatch = useAppDispatch();
+  const organizationId = useAppSelector((state) => state.provider.organizationId);
+  const organizations = useAppSelector((state) => state.provider.organizations);
+  const unread = useAppSelector((state) => state.provider.unreadNotifications);
+  const theme = useAppSelector((state) => state.provider.theme);
+  const dark = theme === 'dark';
+
   const [open, setOpen] = useState(false);
-  const [dark, setDark] = useState(() => { try { return localStorage.getItem('cloudpilot-theme') === 'dark'; } catch { return false; } });
   const [logoutError, setLogoutError] = useState('');
   const ref = useProviderMotion(location.pathname);
   const accountId = account?.id ?? '';
-  const [scopeState, setScopeState] = useState<{ accountId: string; organizationId: string } | null>(null);
+  const [verifiedAccountId, setVerifiedAccountId] = useState('');
   const [candidate, setCandidate] = useState('');
   const [scopeBusy, setScopeBusy] = useState(false);
   const [scopeError, setScopeError] = useState('');
   const [scopeRequest, setScopeRequest] = useState<{ accountId: string; id: string } | null>(null);
-  const scope = scopeState && scopeState.accountId === accountId ? { organizationId: scopeState.organizationId } : null;
+  const scope = organizationId && verifiedAccountId === accountId ? { organizationId } : null;
+
   useEffect(() => {
-    setScopeState(null); setScopeError(''); setScopeBusy(false); setScopeRequest(null);
-    const initial = new URLSearchParams(location.search).get('organizationId') || providerOrganizationId(account) || savedScope(accountId);
+    const orgList = providerOrganizations(account);
+    dispatch(setProviderOrganizations(orgList));
+    dispatch(clearProviderOrganization());
+    setVerifiedAccountId('');
+    setScopeError('');
+    setScopeBusy(false);
+    setScopeRequest(null);
+    const initial = new URLSearchParams(location.search).get('organizationId') || savedScope(accountId) || providerOrganizationId(account);
     let previous = ''; try { previous = localStorage.getItem('cloudpilot-provider-organization') ?? ''; } catch { /* optional */ }
     setCandidate(initial || previous);
     if (accountId && initial && uuidShape(initial)) setScopeRequest({ accountId, id: initial });
   }, [accountId]);
+
   useEffect(() => {
     if (!scopeRequest || scopeRequest.accountId !== accountId) return;
-    let live = true; setScopeBusy(true); setScopeError(''); setScopeState(null);
+    let live = true; setScopeBusy(true); setScopeError(''); dispatch(clearProviderOrganization());
     void providerApi.dashboard({ organizationId: scopeRequest.id }).then(() => {
-      if (!live) return; rememberScope(accountId, scopeRequest.id); setScopeState({ accountId, organizationId: scopeRequest.id });
+      if (!live) return;
+      rememberScope(accountId, scopeRequest.id);
+      setVerifiedAccountId(accountId);
+      dispatch(selectProviderOrganization(scopeRequest.id));
     }).catch(error => { if (live) setScopeError(error instanceof Error ? error.message : 'Unable to verify organization access.'); }).finally(() => { if (live) setScopeBusy(false); });
     return () => { live = false; };
-  }, [scopeRequest, accountId]);
-  function submitScope() { const id = candidate.trim(); if (!uuidShape(id)) { setScopeError('Enter a valid organization UUID.'); return; } setScopeRequest({ accountId, id }); }
-  function changeScope() { try { localStorage.removeItem(`cloudpilot-provider-organization:${accountId}`); } catch { /* optional */ } setScopeRequest(null); setScopeState(null); setScopeBusy(false); setScopeError(''); }
+  }, [scopeRequest, accountId, dispatch]);
+
+  function submitScope(explicitId?: string) {
+    const id = (explicitId ?? candidate).trim();
+    if (!uuidShape(id)) { setScopeError('Enter a valid organization UUID.'); return; }
+    setScopeRequest({ accountId, id });
+  }
+  function changeScope() {
+    try { localStorage.removeItem(`cloudpilot-provider-organization:${accountId}`); } catch { /* optional */ }
+    setScopeRequest(null);
+    setVerifiedAccountId('');
+    dispatch(clearProviderOrganization());
+    setScopeBusy(false);
+    setScopeError('');
+  }
   useEffect(() => { if (!open) return; const close = (event: KeyboardEvent) => { if (event.key === 'Escape') setOpen(false); }; window.addEventListener('keydown', close); return () => window.removeEventListener('keydown', close); }, [open]);
-  const [unread, setUnread] = useState(0);
   useEffect(() => { document.title = `CloudPilot · ${pageTitle(location.pathname)}`; }, [location.pathname]);
-  useEffect(() => { document.documentElement.dataset.theme = dark ? 'dark' : 'light'; try { localStorage.setItem('cloudpilot-theme', dark ? 'dark' : 'light'); } catch { /* optional */ } }, [dark]);
-  useEffect(() => { if (!account) return; let live = true; const load = () => { void providerApi.unreadNotifications().then(result => { if (live) setUnread(providerNumber(result.unreadCount)); }).catch(() => { if (live) setUnread(0); }); }; load(); window.addEventListener('cloudpilot-provider-notifications-changed',load); return () => { live = false; window.removeEventListener('cloudpilot-provider-notifications-changed',load); }; }, [account?.id]);
+  useEffect(() => { document.documentElement.dataset.theme = theme; try { localStorage.setItem('cloudpilot-theme', theme); } catch { /* optional */ } }, [theme]);
+  useEffect(() => {
+    if (!account) return;
+    let live = true;
+    const load = () => {
+      void providerApi.unreadNotifications(account.id).then(result => {
+        if (live) dispatch(setUnreadNotifications(providerNumber(result.unreadCount)));
+      }).catch(() => { if (live) dispatch(setUnreadNotifications(0)); });
+    };
+    load();
+    window.addEventListener('cloudpilot-provider-notifications-changed', load);
+    return () => { live = false; window.removeEventListener('cloudpilot-provider-notifications-changed', load); };
+  }, [account?.id, dispatch]);
+
   const initials = useMemo(() => (account?.fullName ?? 'Provider').split(/\s+/).map((part) => part[0]).join('').slice(0, 2).toUpperCase(), [account?.fullName]);
   async function signOut() { setLogoutError(''); try { await logout(); navigate('/sign-in', { replace: true }); } catch (error) { setLogoutError(errorText(error)); } }
-  return <div className="cp-provider" data-theme={dark ? 'dark' : 'light'} ref={ref}>
+  return <div className="cp-provider" data-theme={theme} ref={ref}>
     <aside className={`cp-provider-sidebar${open ? ' is-open' : ''}`} aria-label="Provider portal navigation">
       <button className="cp-provider-drawer-close" type="button" aria-label="Close navigation" onClick={() => setOpen(false)}><PortalIcon name="close" size={19} /></button>
       <Link to="/provider" className="cp-provider-brand" onClick={() => setOpen(false)}><CloudPilotLogo version="full" size={32} title="CloudPilot" /><span>Provider workspace</span></Link>
@@ -89,8 +152,8 @@ export function ProviderLayout({ children }: { children: ReactNode }) {
     </aside>
     {open && <button className="cp-provider-scrim" type="button" aria-label="Close navigation" onClick={() => setOpen(false)} />}
     <div className="cp-provider-workspace">
-      <header className="cp-provider-topbar"><button className="cp-provider-icon-button cp-provider-menu" type="button" aria-label="Open navigation" onClick={() => setOpen(true)}><PortalIcon name="menu" size={19} /></button><div className="cp-provider-breadcrumb"><span>Provider portal</span><i>/</i><strong>{pageTitle(location.pathname)}</strong></div><div className="cp-provider-top-actions"><span className="cp-provider-role">{account?.role === 'provider_admin' ? 'Administrator' : 'Staff'}</span><button className="cp-provider-icon-button" type="button" aria-label="Toggle dark mode" onClick={() => setDark((value) => !value)}><PortalIcon name={dark ? 'sun' : 'moon'} size={18} /></button><Link className="cp-provider-icon-button cp-provider-bell" to="/provider/notifications" aria-label={`${unread} unread notifications`}><PortalIcon name="bell" size={18} />{unread > 0 && <span />}</Link><details className="cp-provider-account"><summary aria-label="Account menu"><span className="cp-provider-avatar">{initials}</span></summary><div className="cp-provider-account-popover"><strong>{account?.fullName}</strong><span>{account?.email}</span><Link to="/provider/settings">Profile & settings</Link>{scope && <button type="button" onClick={changeScope}>Switch organization</button>}<button type="button" onClick={() => void signOut()}>Sign out</button>{logoutError && <small role="alert">{logoutError}</small>}</div></details></div></header>
-      <main className="cp-provider-main"><ScopeContext.Provider value={scope}>{scope ? <div key={`${scope.organizationId}:${location.pathname}`} className="cp-provider-route">{children}</div> : <ProviderScopeNotice value={candidate} onChange={setCandidate} submit={submitScope} busy={scopeBusy} error={scopeError}/>}</ScopeContext.Provider></main>
+      <header className="cp-provider-topbar"><button className="cp-provider-icon-button cp-provider-menu" type="button" aria-label="Open navigation" onClick={() => setOpen(true)}><PortalIcon name="menu" size={19} /></button><div className="cp-provider-breadcrumb"><span>Provider portal</span><i>/</i><strong>{pageTitle(location.pathname)}</strong></div><div className="cp-provider-top-actions"><span className="cp-provider-role">{account?.role === 'provider_admin' ? 'Administrator' : 'Staff'}</span><button className="cp-provider-icon-button" type="button" aria-label="Toggle dark mode" onClick={() => dispatch(toggleThemeMode())}><PortalIcon name={dark ? 'sun' : 'moon'} size={18} /></button><Link className="cp-provider-icon-button cp-provider-bell" to="/provider/notifications" aria-label={`${unread} unread notifications`}><PortalIcon name="bell" size={18} />{unread > 0 && <span />}</Link><details className="cp-provider-account"><summary aria-label="Account menu"><span className="cp-provider-avatar">{initials}</span></summary><div className="cp-provider-account-popover"><strong>{account?.fullName}</strong><span>{account?.email}</span><Link to="/provider/settings">Profile & settings</Link>{scope && <button type="button" onClick={changeScope}>Switch organization</button>}<button type="button" onClick={() => void signOut()}>Sign out</button>{logoutError && <small role="alert">{logoutError}</small>}</div></details></div></header>
+      <main className="cp-provider-main"><ScopeContext.Provider value={scope}>{scope ? <div key={`${scope.organizationId}:${location.pathname}`} className="cp-provider-route">{children}</div> : <ProviderScopeNotice value={candidate} onChange={setCandidate} organizations={organizations} submit={submitScope} busy={scopeBusy} error={scopeError}/>}</ScopeContext.Provider></main>
     </div>
   </div>;
 }

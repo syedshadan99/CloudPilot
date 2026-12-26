@@ -27,6 +27,12 @@ export interface AccountRow extends UserRow {
   timezone: string;
 }
 
+export interface OrganizationMembershipSummary {
+  id: string;
+  name: string;
+  memberRole: string;
+}
+
 export interface SessionRow {
   id: string;
   user_id: string;
@@ -359,5 +365,18 @@ export class IdentityRepository {
       })),
       pagination: { page, pageSize, total: Number(count.rows[0]?.count ?? 0) },
     };
+  }
+
+  async findMembershipsForUser(userId: string): Promise<OrganizationMembershipSummary[]> {
+    const result = await this.db.query<{ id: string; name: string; member_role: string }>(
+      `SELECT o.id, o.name, om.member_role
+       FROM organization_members om
+       JOIN organizations o ON o.id = om.organization_id AND o.status = 'active'
+       JOIN users u ON u.id = om.user_id AND u.status = 'active'
+       WHERE om.user_id = $1
+       ORDER BY om.joined_at ASC, o.id ASC`,
+      [userId],
+    );
+    return result.rows.map((row) => ({ id: row.id, name: row.name, memberRole: row.member_role }));
   }
 }

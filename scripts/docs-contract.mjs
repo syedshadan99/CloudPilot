@@ -105,13 +105,6 @@ function schemas() {
     LoginResponse: requestSchema({ user: { $ref: "#/components/schemas/PublicUser" }, session: requestSchema({ expiresAt: dateTime }, ["expiresAt"]) }, ["user", "session"]),
     AccountResponse: requestSchema({ id: uuid, fullName: { type: "string" }, email: { type: "string", format: "email" }, role: { type: "string", enum: ["customer", "provider_admin", "provider_staff"] }, status: { type: "string", enum: ["pending_verification", "active", "suspended", "deactivated"] }, emailVerifiedAt: { oneOf: [dateTime, { type: "null" }] }, termsAcceptedAt: dateTime, createdAt: dateTime, profile: { oneOf: [object, { type: "null" }] } }, ["id", "fullName", "email", "role", "status", "emailVerifiedAt", "termsAcceptedAt", "createdAt", "profile"]),
     PageMeta: requestSchema({ page: { type: "integer", minimum: 1 }, pageSize: { type: "integer", minimum: 1, maximum: 100 }, total: { type: "integer", minimum: 0 } }, ["page", "pageSize", "total"]),
-    CustomerProvisioningProjection: requestSchema({
-      orderId: uuid,
-      provisioning: { oneOf: [requestSchema({ status: { type: "string" }, createdAt: dateTime, updatedAt: dateTime, startedAt: { oneOf: [dateTime, { type: "null" }] }, completedAt: { oneOf: [dateTime, { type: "null" }] }, retryAvailable: { type: "boolean" } }, ["status", "createdAt", "updatedAt", "startedAt", "completedAt", "retryAvailable"]), { type: "null" }] },
-      attempts: { type: "array", items: requestSchema({ attemptNumber: { type: "integer" }, stageReached: { oneOf: [{ type: "string" }, { type: "null" }] }, startedAt: dateTime, completedAt: { oneOf: [dateTime, { type: "null" }] }, errorCode: { oneOf: [{ type: "string" }, { type: "null" }] } }, ["attemptNumber", "stageReached", "startedAt", "completedAt", "errorCode"]) },
-    }, ["orderId", "provisioning", "attempts"]),
-    CustomerActivityItem: requestSchema({ id: uuid, category: { type: "string" }, label: { type: "string" }, entityType: { type: "string" }, entityId: { oneOf: [uuid, { type: "null" }] }, createdAt: dateTime }, ["id", "category", "label", "entityType", "entityId", "createdAt"]),
-    CustomerActivityPage: requestSchema({ data: { type: "array", items: { $ref: "#/components/schemas/CustomerActivityItem" } }, pagination: { $ref: "#/components/schemas/PageMeta" } }, ["data", "pagination"]),
     RegisterRequest: requestSchema({ fullName: { type: "string", minLength: 1, maxLength: 200 }, email: { type: "string", format: "email", maxLength: 320 }, password: { type: "string", minLength: 12, maxLength: 128, format: "password" }, companyName: { type: "string", maxLength: 200 }, workloadType: { type: "string" }, preferredCurrency: { type: "string", enum: ["USD", "EUR", "GBP", "PKR"] }, termsAccepted: { type: "boolean", const: true } }, ["fullName", "email", "password", "workloadType", "preferredCurrency", "termsAccepted"]),
     LoginRequest: requestSchema({ email: { type: "string", format: "email", maxLength: 320 }, password: { type: "string", minLength: 1, maxLength: 128, format: "password" } }, ["email", "password"]),
     EmailCredentialRequest: requestSchema({ email: { type: "string", format: "email", maxLength: 320 } }, ["email"]),
@@ -145,8 +138,11 @@ function schemas() {
     AddTicketMessageRequest: requestSchema({ senderId: { type: "string" }, senderRole: { type: "string" }, message: { type: "string" } }, ["senderId", "senderRole", "message"]),
     UpdateTicketStatusRequest: requestSchema({ actorId: { type: "string" }, actorRole: { type: "string" }, status: { type: "string", enum: ["OPEN", "IN_PROGRESS", "WAITING_ON_CUSTOMER", "RESOLVED", "CLOSED"] }, resolutionNotes: { type: "string" } }, ["actorId", "actorRole", "status"]),
     AssignTicketRequest: requestSchema({ providerId: { type: "string" }, assignedTo: { type: "string" } }, ["providerId", "assignedTo"]),
-    CreateUpgradeRequest: requestSchema({ cpuCores: { type: "integer", minimum: 1, maximum: 64 }, ramGb: { type: "integer", minimum: 1, maximum: 512 }, storageGb: { type: "integer", minimum: 10, maximum: 10240 } }, ["cpuCores", "ramGb", "storageGb"]),
-    RejectUpgradeRequest: requestSchema({ reason: { type: "string" } }),
+    CreateUpgradeRequest: requestSchema({ customerId: { type: "string" }, cpuCores: { type: "integer", minimum: 1, maximum: 64 }, ramGb: { type: "integer", minimum: 1, maximum: 512 }, storageGb: { type: "integer", minimum: 10, maximum: 10240 } }, ["customerId", "cpuCores", "ramGb", "storageGb"]),
+    ConfirmUpgradeRequest: requestSchema({ customerId: { type: "string" } }, ["customerId"]),
+    ApproveUpgradeRequest: requestSchema({ providerId: { type: "string" } }, ["providerId"]),
+    RejectUpgradeRequest: requestSchema({ providerId: { type: "string" }, reason: { type: "string" } }, ["providerId"]),
+    CustomerIdBody: requestSchema({ customerId: { type: "string" } }, ["customerId"]),
     JsonArray: { type: "array", items: object },
   };
   return schemas;
@@ -158,7 +154,7 @@ const exactBodies = new Map([
   ["post /api/v1/negotiations", "StartNegotiationRequest"], ["post /api/v1/negotiations/{id}/counter", "CounterNegotiationRequest"], ["post /api/v1/offers/{id}/decline", "DeclineOfferRequest"], ["post /api/v1/provider/offers/{id}/approve", "OfferDecisionRequest"], ["post /api/v1/provider/offers/{id}/reject", "OfferDecisionRequest"],
   ["post /api/v1/pricing/quotes", "QuoteRequest"], ["post /api/v1/pricing/versions", "CreatePricingVersionRequest"], ["patch /api/v1/pricing/versions/{id}", "UpdatePricingVersionRequest"], ["post /api/v1/pricing/versions/{id}/rules", "CreatePricingRuleRequest"], ["patch /api/v1/pricing/versions/{id}/rules/{ruleId}", "UpdatePricingRuleRequest"], ["post /api/v1/provider/negotiation-policies", "CreatePolicyRequest"], ["patch /api/v1/provider/negotiation-policies/{id}", "UpdatePolicyRequest"], ["post /api/v1/provider/negotiation-policies/evaluate", "PolicyEvaluationRequest"],
   ["post /api/v1/provider/vm-templates", "CreateVmTemplateRequest"], ["patch /api/v1/provider/vm-templates/{id}", "UpdateVmTemplateRequest"], ["post /api/v1/provider/capacity-pools", "CreateCapacityPoolRequest"], ["patch /api/v1/provider/capacity-pools/{id}", "UpdateCapacityPoolRequest"], ["post /api/v1/payments/simulated", "CreatePaymentRequest"], ["post /api/v1/provider/deals/{id}/override", "ProviderOverrideRequest"], ["post /api/v1/provisioning/jobs", "CreateProvisioningJobRequest"],
-  ["post /api/v1/support/tickets", "CreateTicketRequest"], ["post /api/v1/support/tickets/{id}/messages", "AddTicketMessageRequest"], ["patch /api/v1/support/tickets/{id}/status", "UpdateTicketStatusRequest"], ["patch /api/v1/support/tickets/{id}/assign", "AssignTicketRequest"], ["post /api/v1/vms/{id}/upgrade-requests", "CreateUpgradeRequest"], ["post /api/v1/upgrade-requests/{id}/reject", "RejectUpgradeRequest"],
+  ["post /api/v1/support/tickets", "CreateTicketRequest"], ["post /api/v1/support/tickets/{id}/messages", "AddTicketMessageRequest"], ["patch /api/v1/support/tickets/{id}/status", "UpdateTicketStatusRequest"], ["patch /api/v1/support/tickets/{id}/assign", "AssignTicketRequest"], ["post /api/v1/vms/{id}/upgrade-requests", "CreateUpgradeRequest"], ["post /api/v1/upgrade-requests/{id}/confirm", "ConfirmUpgradeRequest"], ["post /api/v1/upgrade-requests/{id}/approve", "ApproveUpgradeRequest"], ["post /api/v1/upgrade-requests/{id}/reject", "RejectUpgradeRequest"],
 ]);
 
 function openApiPath(route) {
@@ -172,7 +168,7 @@ function providerReportParameters() {
     { name: "to", in: "query", schema: dateTime, description: "UTC exclusive upper bound; custom windows require both from and to and are limited to 366 days." },
     { name: "page", in: "query", schema: { type: "integer", minimum: 1, default: 1 } },
     { name: "pageSize", in: "query", schema: { type: "integer", minimum: 1, maximum: 100, default: 25 } },
-    { name: "status", in: "query", schema: { type: "string" } }, { name: "orderStatus", in: "query", schema: { type: "string" } }, { name: "vmState", in: "query", schema: { type: "string" } }, { name: "invoiceStatus", in: "query", schema: { type: "string" } },
+    { name: "status", in: "query", schema: { type: "string" } }, { name: "orderStatus", in: "query", schema: { type: "string" } }, { name: "vmState", in: "query", schema: { type: "string" } }, { name: "invoiceStatus", in: "query", schema: { type: "string" } }, { name: "upgradeStatus", in: "query", schema: { type: "string" } },
     { name: "customerId", in: "query", schema: { ...uuid } }, { name: "pricingVersionId", in: "query", schema: { ...uuid } }, { name: "vmTemplateId", in: "query", schema: { ...uuid } }, { name: "currency", in: "query", schema: { type: "string", pattern: "^[A-Z]{3}$" } }, { name: "billingCycle", in: "query", schema: { type: "string", enum: ["hourly", "daily", "monthly"] } }, { name: "minDiscountPercent", in: "query", schema: decimal }, { name: "maxDiscountPercent", in: "query", schema: decimal },
   ];
 }
@@ -180,8 +176,6 @@ function providerReportParameters() {
 function queryParameters(route) {
   const path = openApiPath(route);
   const params = [];
-  if (path === "/api/v1/notifications") params.push({ name: "unreadOnly", in: "query", schema: { type: "boolean", default: false } }, { name: "limit", in: "query", schema: { type: "integer", minimum: 1, maximum: 100, default: 50 } });
-  if (path === "/api/v1/users/me/activity") params.push({ name: "page", in: "query", schema: { type: "integer", minimum: 1, maximum: 10000, default: 1 } }, { name: "pageSize", in: "query", schema: { type: "integer", minimum: 1, maximum: 100, default: 25 } });
   for (const name of [...path.matchAll(/\{([^}]+)\}/g)].map((match) => match[1])) params.push({ name, in: "path", required: true, schema: { ...uuid } });
   if (path.startsWith("/api/v1/provider/") || path === "/api/v1/provider" || path.startsWith("/api/v1/provider/analytics/") || path.startsWith("/api/v1/provider/negotiation-policies") || path.startsWith("/api/v1/pricing/versions") || path.startsWith("/api/v1/provider/vm-templates") || path.startsWith("/api/v1/provider/capacity-pools")) {
     params.push(...providerReportParameters());
@@ -193,9 +187,10 @@ function queryParameters(route) {
   if (path.includes("/billing/charges") || path.endsWith("/billing/usage")) params.push({ name: "page", in: "query", schema: { type: "integer", default: 1 } }, { name: "pageSize", in: "query", schema: { type: "integer", default: 25 } }, { name: "vmId", in: "query", schema: { ...uuid } }, { name: "from", in: "query", schema: dateTime }, { name: "to", in: "query", schema: dateTime });
   if (path === "/api/v1/invoices") params.push({ name: "page", in: "query", schema: { type: "integer", default: 1 } }, { name: "pageSize", in: "query", schema: { type: "integer", default: 25 } }, { name: "status", in: "query", schema: { type: "string" } });
   if (path === "/api/v1/chat/sessions") params.push({ name: "customerId", in: "query", schema: { type: "string" } });
-  if (path.includes("/support/tickets")) params.push({ name: "actorId", in: "query", required: path === "/api/v1/support/tickets" && route.method === "get", schema: { type: "string" } }, { name: "role", in: "query", schema: { type: "string" } }, { name: "status", in: "query", schema: { type: "string" } }, { name: "assignedTo", in: "query", schema: { type: "string" } }, { name: "priority", in: "query", schema: { type: "string" } });
-  if (path.startsWith("/api/v1/audit/logs")) params.push({ name: "actorId", in: "query", required: true, schema: { type: "string" } }, { name: "role", in: "query", schema: { type: "string" } }, { name: "entityType", in: "query", schema: { type: "string" } }, { name: "entityId", in: "query", schema: { type: "string" } }, { name: "action", in: "query", schema: { type: "string" } }, { name: "limit", in: "query", schema: { type: "integer" } });
-  if (path.includes("/usage")) params.push({ name: "limit", in: "query", schema: { type: "integer", default: 48 } });
+  if (path.includes("/support/tickets")) params.push({ name: "organizationId", in: "query", schema: { ...uuid }, description: "Required for provider-scoped ticket access." }, { name: "status", in: "query", schema: { type: "string" } }, { name: "assignedTo", in: "query", schema: { type: "string" } }, { name: "priority", in: "query", schema: { type: "string" } });
+  if (path.startsWith("/api/v1/audit/logs")) params.push({ name: "actorId", in: "query", schema: { type: "string" } }, { name: "entityType", in: "query", schema: { type: "string" } }, { name: "entityId", in: "query", schema: { type: "string" } }, { name: "action", in: "query", schema: { type: "string" } }, { name: "limit", in: "query", schema: { type: "integer" } });
+  if (path.includes("/usage") || path.includes("/events") || path === "/api/v1/vms" || (path.startsWith("/api/v1/vms/") && route.method === "get")) params.push({ name: "customerId", in: "query", required: true, schema: { type: "string" } });
+  if (path.includes("upgrade-requests") && !path.startsWith("/api/v1/provider/") && route.method === "get") params.push({ name: "customerId", in: "query", schema: { type: "string" } });
   if (path.includes("capacity-pools") && path.endsWith("availability")) params.push({ name: "cpuCores", in: "query", required: true, schema: { type: "integer" } }, { name: "ramGb", in: "query", required: true, schema: { type: "integer" } }, { name: "storageGb", in: "query", required: true, schema: { type: "integer" } }, { name: "region", in: "query", required: true, schema: { type: "string" } });
   return params;
 }
@@ -203,7 +198,9 @@ function queryParameters(route) {
 function bodySchema(route) {
   const key = `${route.method} ${openApiPath(route)}`;
   if (exactBodies.has(key)) return exactBodies.get(key);
+  if (route.path.match(/\/vms\/:id\/(start|stop|restart|terminate)$/)) return "CustomerIdBody";
   if (route.method === "post" && route.path === "/api/v1/audit/logs") return "JsonObject";
+  if (route.method === "post" && route.path === "/api/v1/notifications") return "JsonObject";
   return undefined;
 }
 
@@ -212,8 +209,6 @@ function responseSchema(route) {
   if (path === "/api/v1/auth/register") return "RegisterResponse";
   if (path === "/api/v1/auth/login") return "LoginResponse";
   if (path === "/api/v1/auth/me") return "AccountResponse";
-  if (path === "/api/v1/users/me/activity") return "CustomerActivityPage";
-  if (path === "/api/v1/orders/{id}/provisioning") return "CustomerProvisioningProjection";
   return "JsonObject";
 }
 

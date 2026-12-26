@@ -109,6 +109,13 @@ export class ProviderService {
     return { data: result.rows, pagination: this.pagination(query, result.total) };
   }
 
+  async getVm(user: AuthenticatedPrincipal, organizationId: string, vmId: string) {
+    await this.assertMember(user, organizationId);
+    const vm = await this.repo.getVm(organizationId, vmId);
+    if (!vm) throw new NotFoundException("Virtual machine not found");
+    return vm;
+  }
+
   async listInvoices(user: AuthenticatedPrincipal, query: ProviderReportQueryDto) {
     await this.assertMember(user, query.organizationId);
     this.validateWindow(query);
@@ -122,6 +129,25 @@ export class ProviderService {
         verifiedSimulatedPayments: "Shared invoices return zero provider payment allocation because payment settlement allocation is not persisted.",
       },
     };
+  }
+
+  async getInvoice(user: AuthenticatedPrincipal, organizationId: string, invoiceId: string) {
+    await this.assertMember(user, organizationId);
+    const invoice = await this.repo.getInvoice(organizationId, invoiceId);
+    if (!invoice) throw new NotFoundException("Invoice not found");
+    return invoice;
+  }
+
+  async listTeam(user: AuthenticatedPrincipal, query: ProviderReportQueryDto) {
+    await this.assertMember(user, query.organizationId);
+    const result = await this.repo.listTeam(query.organizationId, query.page, query.pageSize);
+    return { data: result.rows, pagination: this.pagination(query, result.total) };
+  }
+
+  async listUpgradeRequests(user: AuthenticatedPrincipal, query: ProviderReportQueryDto) {
+    await this.assertMember(user, query.organizationId);
+    const result = await this.repo.listUpgradeRequests(query.organizationId, query.page, query.pageSize, query.upgradeStatus);
+    return { data: result.rows, pagination: this.pagination(query, result.total) };
   }
 
   async pricingHistory(user: AuthenticatedPrincipal, query: ProviderReportQueryDto) {
