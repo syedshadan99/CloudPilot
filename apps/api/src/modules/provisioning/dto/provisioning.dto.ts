@@ -25,11 +25,11 @@ export class VmConfigDto {
 }
 
 export class CreateProvisioningJobDto {
-  @IsUUID()
+  @IsUUID("loose")
   orderId!: string;
 }
 
 export class RetryJobDto {
-  @IsUUID()
+  @IsUUID("loose")
   jobId!: string;
 }

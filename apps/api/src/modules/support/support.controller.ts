@@ -1,4 +1,5 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query } from "@nestjs/common";
+import { Body, Controller, Get, Param, Patch, Post, Query } from "@nestjs/common";
+import { ParseUuidPipe } from "../../common/pipes/parse-uuid.pipe.js";
 import { CurrentUser, Roles } from "../../common/decorators/index.js";
 import type { AuthenticatedPrincipal } from "../../common/auth/authenticated-principal.js";
 import { SupportService } from "./support.service.js";
@@ -22,25 +23,25 @@ export class SupportController {
 
   @Get(":id")
   @Roles("customer", "provider_admin", "provider_staff")
-  getTicket(@CurrentUser() user: AuthenticatedPrincipal, @Param("id", ParseUUIDPipe) id: string) {
+  getTicket(@CurrentUser() user: AuthenticatedPrincipal, @Param("id", ParseUuidPipe) id: string) {
     return this.support.getTicket(user, id);
   }
 
   @Post(":id/messages")
   @Roles("customer", "provider_admin", "provider_staff")
-  addMessage(@CurrentUser() user: AuthenticatedPrincipal, @Param("id", ParseUUIDPipe) id: string, @Body() dto: AddTicketMessageDto) {
+  addMessage(@CurrentUser() user: AuthenticatedPrincipal, @Param("id", ParseUuidPipe) id: string, @Body() dto: AddTicketMessageDto) {
     return this.support.addMessage(user, id, dto);
   }
 
   @Patch(":id/status")
   @Roles("customer", "provider_admin", "provider_staff")
-  updateStatus(@CurrentUser() user: AuthenticatedPrincipal, @Param("id", ParseUUIDPipe) id: string, @Body() dto: UpdateTicketStatusDto) {
+  updateStatus(@CurrentUser() user: AuthenticatedPrincipal, @Param("id", ParseUuidPipe) id: string, @Body() dto: UpdateTicketStatusDto) {
     return this.support.updateStatus(user, id, dto);
   }
 
   @Patch(":id/assign")
   @Roles("provider_admin")
-  assignTicket(@CurrentUser() user: AuthenticatedPrincipal, @Param("id", ParseUUIDPipe) id: string, @Body() dto: AssignTicketDto) {
+  assignTicket(@CurrentUser() user: AuthenticatedPrincipal, @Param("id", ParseUuidPipe) id: string, @Body() dto: AssignTicketDto) {
     return this.support.assignTicket(user, id, dto);
   }
 }
