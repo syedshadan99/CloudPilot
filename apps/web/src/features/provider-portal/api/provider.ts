@@ -124,5 +124,6 @@ export const providerApi = {
 export function providerId(value: unknown): string { return typeof value === 'string' ? value : ''; }
 export function providerNumber(value: unknown, fallback = 0): number { const number = Number(value); return Number.isFinite(number) ? number : fallback; }
 export function providerText(value: unknown, fallback = '—'): string { return value === null || value === undefined || value === '' ? fallback : typeof value === 'object' ? fallback : String(value); }
-export function providerMoney(value: unknown, currency = ''): string { return `${currency ? `${currency} ` : ''}${providerText(value)}`; }
+export function formatDecimal2(value: unknown, fallback = '—'): string { if (value === null || value === undefined || value === '' || typeof value === 'object') return fallback; const n = Number(value); return Number.isFinite(n) ? n.toFixed(2) : String(value); }
+export function providerMoney(value: unknown, currency = ''): string { if (value === null || value === undefined || value === '' || typeof value === 'object') return `${currency ? `${currency} ` : ''}—`; return `${currency ? `${currency} ` : ''}${formatDecimal2(value)}`; }
 export function providerDate(value: unknown): string { if (!value) return '—'; const date = new Date(String(value)); return Number.isNaN(date.getTime()) ? '—' : new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(date); }

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { normalizeReport, pageCount, pageNumber, paymentLabel, providerApi, templatePayload, uuidShape } from '../api/provider';
+import { formatDecimal2, normalizeReport, pageCount, pageNumber, paymentLabel, providerApi, providerMoney, templatePayload, uuidShape } from '../api/provider';
 import { numeric, seriesGroups } from '../ProviderCharts';
 import {
   clearProviderOrganization,
@@ -78,5 +78,12 @@ describe('MP02.1 provider contract', () => {
     expect(fetchMock).toHaveBeenNthCalledWith(2, '/api/v1/provider/invoices/inv-1?organizationId=org-1', expect.objectContaining({ method: 'GET' }));
     expect(fetchMock).toHaveBeenNthCalledWith(3, '/api/v1/provider/team?organizationId=org-1', expect.objectContaining({ method: 'GET' }));
     expect(fetchMock).toHaveBeenNthCalledWith(4, '/api/v1/support/tickets?status=OPEN', expect.objectContaining({ method: 'GET' }));
+  });
+  it('formats decimal values and currency amounts to exactly 2 decimal places', () => {
+    expect(formatDecimal2('5.0000000000000000')).toBe('5.00');
+    expect(formatDecimal2(12.3456)).toBe('12.35');
+    expect(formatDecimal2(null)).toBe('—');
+    expect(providerMoney('100.0000', 'USD')).toBe('USD 100.00');
+    expect(providerMoney(undefined, 'USD')).toBe('USD —');
   });
 });

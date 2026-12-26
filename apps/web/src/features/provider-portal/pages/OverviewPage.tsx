@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { PortalIcon } from '../../../components/workspace/PortalVisuals';
 import { asArray, asRecord, formatMetric, ProviderHero, ProviderMetric, ProviderPage, ProviderPanel, ProviderState, ScopeRequired, providerDate, providerMoney, providerText, useProviderScope } from '../ProviderShell';
-import { providerApi, type JsonRecord } from '../api/provider';
+import { formatDecimal2, providerApi, type JsonRecord } from '../api/provider';
 import { ProviderTrend, ProviderDistribution } from '../ProviderCharts';
 import { useAuth } from '../../auth/context/AuthProvider';
 
@@ -51,7 +51,7 @@ function ProviderOverviewContent() {
       </div>
       <div className="cp-provider-dashboard-grid">
         <ProviderPanel title="Issued amounts and verified simulated payments" icon="billing"><div className="cp-provider-grid cp-provider-grid-2">{financials.length ? financials.map((row) => <FinancialCard key={providerText(row.currency)} row={row} />) : <p className="cp-provider-empty-note">No issued invoice allocations are present for this scope and window.</p>}</div></ProviderPanel>
-        <ProviderPanel title="Review signal" icon="offers"><div className="cp-provider-highlight"><strong>{metrics.averageAcceptedDiscountPercent == null ? '—' : `${providerText(metrics.averageAcceptedDiscountPercent)}%`}</strong><span>Average accepted discount</span><small>Calculated from accepted offer records; it is not a margin estimate.</small></div><Link className="cp-provider-inline-link" to="/provider/deals">Review current deals <PortalIcon name="arrow" size={14} /></Link></ProviderPanel>
+        <ProviderPanel title="Review signal" icon="offers"><div className="cp-provider-highlight"><strong>{metrics.averageAcceptedDiscountPercent == null ? '—' : `${formatDecimal2(metrics.averageAcceptedDiscountPercent)}%`}</strong><span>Average accepted discount</span><small>Calculated from accepted offer records; it is not a margin estimate.</small></div><Link className="cp-provider-inline-link" to="/provider/deals">Review current deals <PortalIcon name="arrow" size={14} /></Link></ProviderPanel>
       </div>
       <div className="cp-provider-grid cp-provider-grid-2">
         <ProviderPanel title="Deal funnel evidence" icon="offers"><div className="cp-provider-pills">{byStatus.length ? byStatus.map((row) => <span className="cp-provider-pill" key={providerText(row.status)}>{providerText(row.status)} · {formatMetric(row.count)}</span>) : <span className="cp-provider-pill">No deal events in this window</span>}</div><ProviderDistribution rows={byStatus} labelKey="status"/></ProviderPanel>

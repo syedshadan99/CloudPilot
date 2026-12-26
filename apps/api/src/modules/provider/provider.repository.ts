@@ -510,7 +510,7 @@ export class ProviderRepository {
        (SELECT count(*)::text FROM provisioning_jobs pj JOIN orders o ON o.id = pj.order_id WHERE o.organization_id = $1 AND pj.status = 'FAILED'${range("pj.created_at")}) AS failed_provisioning_jobs,
        (SELECT count(*)::text FROM invoices i JOIN orders o ON o.id = i.order_id WHERE o.organization_id = $1 AND i.invoice_type = 'initial_order' AND i.issued_at IS NOT NULL${range("i.issued_at")}) AS issued_initial_invoices,
        (SELECT count(*)::text FROM invoices i JOIN orders o ON o.id = i.order_id WHERE o.organization_id = $1 AND i.invoice_type = 'initial_order' AND i.status = 'overdue' AND i.issued_at IS NOT NULL${range("i.issued_at")}) AS overdue_invoice_count,
-       (SELECT COALESCE(avg(discount_percent),0)::text FROM offers WHERE organization_id = $1 AND status = 'accepted'${range("accepted_at")}) AS average_accepted_discount`
+       (SELECT COALESCE(avg(discount_percent),0)::numeric(19,2)::text FROM offers WHERE organization_id = $1 AND status = 'accepted'${range("accepted_at")}) AS average_accepted_discount`
       , values);
     return result.rows[0]!;
   }
@@ -520,7 +520,7 @@ export class ProviderRepository {
     const conditions = ["organization_id = $1"];
     if (query.from) { values.push(query.from); conditions.push(`created_at >= $${values.length}`); }
     if (query.to) { values.push(query.to); conditions.push(`created_at < $${values.length}`); }
-    const result = await this.db.query(`SELECT status, count(*)::int AS count, COALESCE(avg(discount_percent),0)::text AS average_discount FROM offers WHERE ${conditions.join(" AND ")} GROUP BY status ORDER BY status`, values);
+    const result = await this.db.query(`SELECT status, count(*)::int AS count, COALESCE(avg(discount_percent),0)::numeric(19,2)::text AS average_discount FROM offers WHERE ${conditions.join(" AND ")} GROUP BY status ORDER BY status`, values);
     return result.rows;
   }
 
@@ -531,10 +531,10 @@ export class ProviderRepository {
     if (query.to) { values.push(query.to); filters.push(`a.issued_at < $${values.length}`); }
     const result = await this.db.query(`${this.invoiceAllocationCte()}
       SELECT date_trunc('month', a.issued_at AT TIME ZONE 'UTC')::date AS period, a.currency,
-        count(*)::int AS invoice_count, SUM(CASE WHEN a.status <> 'void' THEN a.provider_amount::numeric ELSE 0 END)::numeric(19,4)::text AS invoiced_amount,
-        SUM(CASE WHEN a.status <> 'void' THEN a.provider_verified_payments::numeric ELSE 0 END)::numeric(19,4)::text AS verified_simulated_payments,
-        SUM(a.provider_outstanding::numeric)::numeric(19,4)::text AS outstanding_amount,
-        SUM(a.provider_overdue::numeric)::numeric(19,4)::text AS overdue_amount
+        count(*)::int AS invoice_count, SUM(CASE WHEN a.status <> 'void' THEN a.provider_amount::numeric ELSE 0 END)::numeric(19,2)::text AS invoiced_amount,
+        SUM(CASE WHEN a.status <> 'void' THEN a.provider_verified_payments::numeric ELSE 0 END)::numeric(19,2)::text AS verified_simulated_payments,
+        SUM(a.provider_outstanding::numeric)::numeric(19,2)::text AS outstanding_amount,
+        SUM(a.provider_overdue::numeric)::numeric(19,2)::text AS overdue_amount
       FROM allocations a WHERE ${filters.join(" AND ")}
       GROUP BY period, a.currency ORDER BY period ASC, a.currency ASC`, values);
     return result.rows;
@@ -554,11 +554,11 @@ export class ProviderRepository {
       offeredValues.push(query.to); offeredFilters.push(`created_at < $${offeredValues.length}`);
     }
     const result = await this.db.query(`SELECT currency, count(*)::int AS accepted_offer_count,
-      COALESCE(avg(discount_percent),0)::text AS average_accepted_discount_percent,
-      COALESCE(avg(discount_amount),0)::numeric(19,4)::text AS average_accepted_discount_amount
+      COALESCE(avg(discount_percent),0)::numeric(19,2)::text AS average_accepted_discount_percent,
+      COALESCE(avg(discount_amount),0)::numeric(19,2)::text AS average_accepted_discount_amount
       FROM offers WHERE ${acceptedFilters.join(" AND ")} GROUP BY currency ORDER BY currency`, acceptedValues);
     const offered = await this.db.query(`SELECT currency, count(*)::int AS offer_count,
-      COALESCE(avg(discount_percent),0)::text AS average_offered_discount_percent
+      COALESCE(avg(discount_percent),0)::numeric(19,2)::text AS average_offered_discount_percent
       FROM offers WHERE ${offeredFilters.join(" AND ")} GROUP BY currency ORDER BY currency`, offeredValues);
     return { accepted: result.rows, offered: offered.rows };
   }
