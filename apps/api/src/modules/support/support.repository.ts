@@ -26,7 +26,10 @@ const ticketFrom = `support_tickets t
   LEFT JOIN orders io ON io.id = ri.order_id
   LEFT JOIN virtual_machines rv ON rv.id = t.related_vm_id
   LEFT JOIN orders vo ON vo.id = rv.order_id`;
-const ticketColumns = `t.id, t.customer_id, t.subject, t.description, t.priority, t.status, t.assigned_to, t.resolution_notes,
+const ticketColumns = `t.id, t.customer_id, t.subject, t.description, t.priority, t.status, t.assigned_to,
+  (SELECT sm.body FROM support_messages sm
+   WHERE sm.ticket_id = t.id AND sm.visibility = 'internal'
+   ORDER BY sm.created_at DESC, sm.id DESC LIMIT 1) AS resolution_notes,
   t.created_at, t.updated_at, t.related_order_id, t.related_vm_id, t.related_invoice_id, ${organizationExpression} AS provider_organization_id`;
 
 @Injectable()
@@ -118,13 +121,24 @@ export class SupportRepository {
         resolved: ["closed"],
       };
       if (user.role !== "customer" && !allowed[ticket.status]?.includes(nextStatus)) throw new ConflictException("Support ticket status transition is not allowed");
-      const notes = user.role === "customer" ? undefined : resolutionNotes;
       const result = await client.query<DbTicketRow>(
-        `UPDATE support_tickets SET status = $2, resolution_notes = COALESCE($3, resolution_notes),
+        `UPDATE support_tickets SET status = $2,
            closed_at = CASE WHEN $2 = 'closed' THEN COALESCE(closed_at, NOW()) ELSE closed_at END, updated_at = NOW()
-         WHERE id = $1 RETURNING *`, [id, nextStatus, notes ?? null],
+         WHERE id = $1 RETURNING *`, [id, nextStatus],
       );
-      return this.mapTicket({ ...result.rows[0]!, provider_organization_id: ticket.provider_organization_id });
+      const notes = user.role === "customer" ? undefined : resolutionNotes?.trim();
+      if (notes) {
+        await client.query(
+          `INSERT INTO support_messages (ticket_id, author_id, visibility, body)
+           VALUES ($1, $2, 'internal', $3)`,
+          [id, user.userId, notes],
+        );
+      }
+      return this.mapTicket({
+        ...result.rows[0]!,
+        provider_organization_id: ticket.provider_organization_id,
+        resolution_notes: notes || ticket.resolution_notes,
+      });
     });
   }
 

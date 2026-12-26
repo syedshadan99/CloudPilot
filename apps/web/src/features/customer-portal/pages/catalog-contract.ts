@@ -10,6 +10,11 @@ export type QuoteForm = {
   rentalDurationDays: number;
 };
 
+/** Matches the UUID path contract used by the customer template endpoint. */
+export function isTemplateId(value: unknown): value is string {
+  return typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
+}
+
 export function filterCatalogTemplates(templates: Template[], filters: CatalogFilters): Template[] {
   const search = filters.search?.trim().toLowerCase() ?? "";
   return templates.filter((template) => {

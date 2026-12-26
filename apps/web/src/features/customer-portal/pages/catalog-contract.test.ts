@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { buildQuoteRequest, filterCatalogTemplates, loadCompleteCatalog } from "./catalog-contract";
+import { buildQuoteRequest, filterCatalogTemplates, isTemplateId, loadCompleteCatalog } from "./catalog-contract";
 import type { Template } from "../../../lib/api/portal";
 
 const template = (overrides: Partial<Template> = {}): Template => ({
@@ -10,6 +10,13 @@ const template = (overrides: Partial<Template> = {}): Template => ({
 });
 
 describe("customer catalog and quote contracts", () => {
+  it("recognizes only canonical UUID template path identifiers", () => {
+    expect(isTemplateId(template().id)).toBe(true);
+    expect(isTemplateId("custom")).toBe(false);
+    expect(isTemplateId(undefined)).toBe(false);
+    expect(isTemplateId("not-a-uuid")).toBe(false);
+  });
+
   it("maps Linux and Windows families over complete supported OS names", () => {
     const templates = [template(), template({ id: "2", name: "Debian", operatingSystem: "Debian 12" }), template({ id: "3", name: "Windows", operatingSystem: "Windows Server 2022" })];
     expect(filterCatalogTemplates(templates, { operatingSystem: "linux" }).map((item) => item.name)).toEqual(["Ubuntu Starter", "Debian"]);

@@ -4,7 +4,8 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { ProvisioningPage, UsagePage } from "../features/customer-portal/pages/OperationsPages";
-import { ActivityPage, DeactivatePage } from "../features/customer-portal/pages/AccountPages";
+import { ActivityPage, DeactivatePage, NewTicketPage, SupportPage } from "../features/customer-portal/pages/AccountPages";
+import { CatalogPage, TemplateDetailPage } from "../features/customer-portal/pages/CatalogPages";
 
 const { api } = vi.hoisted(() => ({
   api: {
@@ -13,6 +14,15 @@ const { api } = vi.hoisted(() => ({
     orderProvisioning: vi.fn(),
     unreadCount: vi.fn(),
     activity: vi.fn(),
+    templates: vi.fn(),
+    template: vi.fn(),
+    quote: vi.fn(),
+    tickets: vi.fn(),
+    ticket: vi.fn(),
+    createTicket: vi.fn(),
+    ticketMessage: vi.fn(),
+    closeTicket: vi.fn(),
+    orders: vi.fn(),
   },
 }));
 
@@ -24,7 +34,7 @@ vi.mock("../features/auth/context/AuthProvider", () => ({
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 beforeEach(() => {
   vi.stubGlobal("matchMedia", (query: string) => ({
-    matches: false,
+    matches: true,
     media: query,
     onchange: null,
     addListener: vi.fn(),
@@ -42,9 +52,53 @@ beforeEach(() => {
   api.orderProvisioning.mockResolvedValue({ orderId: "order-a", provisioning: null, attempts: [] });
   api.unreadCount.mockResolvedValue({ unreadCount: 0 });
   api.activity.mockResolvedValue({ data: [], pagination: { page: 1, pageSize: 25, total: 0 } });
+  api.templates.mockResolvedValue({ data: [], pagination: { page: 1, pageSize: 100, total: 0 } });
+  api.template.mockResolvedValue({ id: "c4bd5df5-c9c3-4b3b-9295-d14d12032f00", name: "Ubuntu Starter", cpuCores: 2, ramGb: 4, storageGb: 50, operatingSystem: "Ubuntu 24.04 LTS", availability: "available" });
+  api.tickets.mockResolvedValue([]);
+  api.ticket.mockResolvedValue({ ticket: { id: "ticket-a", subject: "Support request", status: "OPEN" }, messages: [] });
+  api.createTicket.mockResolvedValue({ id: "ticket-a", subject: "Support request", status: "OPEN" });
+  api.orders.mockResolvedValue({ data: [], pagination: { page: 1, pageSize: 25, total: 0 } });
 });
 
 describe("customer screen behavior", () => {
+  it("C03 to C04 carries the server template UUID into the detail request", async () => {
+    const user = userEvent.setup();
+    const templateId = "c4bd5df5-c9c3-4b3b-9295-d14d12032f00";
+    api.templates.mockResolvedValue({
+      data: [{ id: templateId, providerOrganizationId: "44fd47e3-7dfb-49c9-8da0-3f3f0ef4ef02", providerName: "Example Cloud", name: "Ubuntu Starter", cpuCores: 2, ramGb: 4, storageGb: 50, operatingSystem: "Ubuntu 24.04 LTS", bandwidthMbps: 1000, storageType: "ssd", region: "us-east-1", availability: "available", eligibleForQuote: true }],
+      pagination: { page: 1, pageSize: 100, total: 1 },
+    });
+    render(<MemoryRouter initialEntries={["/app/catalog"]}><Routes>
+      <Route path="/app/catalog" element={<CatalogPage />} />
+      <Route path="/app/catalog/custom" element={<TemplateDetailPage custom />} />
+      <Route path="/app/catalog/:templateId" element={<TemplateDetailPage />} />
+    </Routes></MemoryRouter>);
+
+    await user.click(await screen.findByRole("button", { name: "View configuration" }));
+    expect(await screen.findByRole("heading", { name: "Configure Ubuntu Starter" })).not.toBeNull();
+    expect(api.template).toHaveBeenCalledWith(templateId);
+  });
+
+  it("C04 custom route never treats the literal custom segment as a template UUID", async () => {
+    render(<MemoryRouter initialEntries={["/app/catalog/custom"]}><Routes>
+      <Route path="/app/catalog/custom" element={<TemplateDetailPage custom />} />
+      <Route path="/app/catalog/:templateId" element={<TemplateDetailPage />} />
+    </Routes></MemoryRouter>);
+
+    expect(await screen.findByText(/No eligible public provider pricing context is available/i)).not.toBeNull();
+    expect(api.template).not.toHaveBeenCalled();
+    expect(api.templates).toHaveBeenCalled();
+  });
+
+  it("C04 rejects malformed deep links before making the UUID-only detail request", async () => {
+    render(<MemoryRouter initialEntries={["/app/catalog/not-a-uuid"]}><Routes>
+      <Route path="/app/catalog/:templateId" element={<TemplateDetailPage />} />
+    </Routes></MemoryRouter>);
+
+    expect(await screen.findByText("Choose a valid VM template from the catalog.")).not.toBeNull();
+    expect(api.template).not.toHaveBeenCalled();
+  });
+
   it("C14 changes the route and loads the selected VM's persisted usage", async () => {
     const user = userEvent.setup();
     render(
@@ -93,5 +147,33 @@ describe("customer screen behavior", () => {
 
     expect(await screen.findByText("Simulated payment verified")).not.toBeNull();
     expect(screen.getByRole("link", { name: "Open" }).getAttribute("href")).toBe("/app/invoices");
+  });
+
+  it("C21 displays the persisted empty-ticket state for an authorized empty list", async () => {
+    render(<MemoryRouter initialEntries={["/app/support"]}><Routes>
+      <Route path="/app/support" element={<SupportPage />} />
+      <Route path="/app/support/:ticketId" element={<SupportPage />} />
+    </Routes></MemoryRouter>);
+
+    expect(await screen.findByText("No support tickets")).not.toBeNull();
+    expect(api.tickets).toHaveBeenCalledTimes(1);
+  });
+
+  it("C21 creates a ticket from the form and opens the returned persisted ticket", async () => {
+    const user = userEvent.setup({ delay: 1 });
+    render(<MemoryRouter initialEntries={["/app/support/new"]}><Routes>
+      <Route path="/app/support/new" element={<NewTicketPage />} />
+      <Route path="/app/support/:ticketId" element={<SupportPage />} />
+    </Routes></MemoryRouter>);
+
+    await waitFor(() => expect(api.orders).toHaveBeenCalledTimes(1));
+    const subjectInput = screen.getByLabelText("Subject") as HTMLInputElement;
+    await user.type(subjectInput, "Cannot reach VM");
+    expect(subjectInput.value).toBe("Cannot reach VM");
+    await user.type(screen.getByLabelText("Description"), "The VM console is unavailable.");
+    await user.click(screen.getByRole("button", { name: "Submit ticket" }));
+    expect(await screen.findByRole("heading", { name: "Support request" })).not.toBeNull();
+    expect(api.createTicket).toHaveBeenCalledWith({ subject: "Cannot reach VM", description: "The VM console is unavailable.", priority: "MEDIUM" });
+    expect(api.ticket).toHaveBeenCalledWith("ticket-a");
   });
 });

@@ -4,8 +4,8 @@ import { Button, CustomerShell, EmptyState, ErrorState, LoadingState, Panel, Por
 import { PortalArt } from "../../../components/workspace/PortalVisuals";
 import { useAuth } from "../../auth/context/AuthProvider";
 import { portalApi, type Quote, type Template } from "../../../lib/api/portal";
-import { portalErrorText } from "../../../lib/api/client";
-import { buildQuoteRequest, filterCatalogTemplates, loadCompleteCatalog } from "./catalog-contract";
+import { PortalApiError, portalErrorText } from "../../../lib/api/client";
+import { buildQuoteRequest, filterCatalogTemplates, isTemplateId, loadCompleteCatalog } from "./catalog-contract";
 
 const supportedOperatingSystems = ["Ubuntu 24.04 LTS", "Debian 12", "Rocky Linux 9", "Windows Server 2022"];
 
@@ -55,13 +55,27 @@ export function TemplateDetailPage({ custom = false }: { custom?: boolean }) {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (!templateId) return;
+    // The custom route has no template id. Guard it explicitly as well as
+    // validating dynamic route params so a malformed/deep link never reaches
+    // the UUID-only API endpoint.
+    if (custom) {
+      setTemplate(null);
+      setError(null);
+      setLoading(false);
+      return;
+    }
+    if (!isTemplateId(templateId)) {
+      setTemplate(null);
+      setError(new PortalApiError(400, "Choose a valid VM template from the catalog."));
+      setLoading(false);
+      return;
+    }
     setLoading(true); setError(null); setTemplate(null);
     void portalApi.template(templateId).then((result) => {
       setTemplate(result);
       setForm((current) => ({ ...current, cpuCores: result.cpuCores, ramGb: result.ramGb, storageGb: result.storageGb, operatingSystem: result.operatingSystem }));
     }).catch(setError).finally(() => setLoading(false));
-  }, [templateId]);
+  }, [custom, templateId]);
   useEffect(() => {
     if (!custom) return;
     setCustomLoading(true); setError(null);

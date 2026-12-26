@@ -10,6 +10,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { NotificationsService } from "../../dist/modules/notifications/notifications.service.js";
 import { SupportService } from "../../dist/modules/support/support.service.js";
+import { SupportRepository } from "../../dist/modules/support/support.repository.js";
 import { plainToInstance } from "class-transformer";
 import { validate } from "class-validator";
 import { TicketStatus, TicketPriority, CreateTicketDto, AddTicketMessageDto, UpdateTicketStatusDto, AssignTicketDto, SupportTicketQueryDto } from "../../dist/modules/support/dto/support-ticket.dto.js";
@@ -226,6 +227,54 @@ describe("SupportService — session-bound identity and safe contracts", () => {
     assert.ok(oversized.length > 0);
   });
 });
+describe("SupportRepository — schema-compatible ticket projection", () => {
+  it("lists customer tickets without selecting a nonexistent support_tickets resolution_notes column", async () => {
+    let listSql = "";
+    const repo = new SupportRepository({
+      query: async (sql) => { listSql = sql; return { rows: [], rowCount: 0 }; },
+    });
+
+    assert.deepEqual(await repo.listByCustomer("customer-a"), []);
+    assert.match(listSql, /FROM support_messages sm/);
+    assert.doesNotMatch(listSql, /t\.resolution_notes/);
+  });
+
+  it("persists provider resolution notes as private support messages in the status transaction", async () => {
+    const statements = [];
+    const ticket = {
+      id: "ticket-a", customer_id: "customer-a", subject: "Help", description: "Issue",
+      priority: "normal", status: "open", assigned_to: "provider-a", resolution_notes: null,
+      created_at: new Date(), updated_at: new Date(), related_order_id: null,
+      related_vm_id: null, related_invoice_id: null, provider_organization_id: "organization-a",
+    };
+    const client = {
+      query: async (sql, values = []) => {
+        statements.push([sql, values]);
+        if (sql.includes("FROM support_tickets t")) return { rows: [ticket], rowCount: 1 };
+        if (sql.includes("FROM organization_members")) return { rows: [{}], rowCount: 1 };
+        if (sql.startsWith("UPDATE support_tickets")) return { rows: [{ ...ticket, status: "resolved" }], rowCount: 1 };
+        return { rows: [], rowCount: 1 };
+      },
+    };
+    const repo = new SupportRepository({ transaction: async (work) => work(client) });
+
+    const updated = await repo.updateStatus(
+      "ticket-a",
+      { userId: "provider-a", role: "provider_admin" },
+      TicketStatus.RESOLVED,
+      "Customer issue resolved",
+    );
+
+    const noteInsert = statements.find(([sql]) => sql.includes("INSERT INTO support_messages"));
+    assert.ok(noteInsert);
+    assert.match(noteInsert[0], /'internal'/);
+    assert.equal(noteInsert[1][1], "provider-a");
+    assert.equal(noteInsert[1][2], "Customer issue resolved");
+    assert.equal(updated.resolution_notes, "Customer issue resolved");
+    assert.ok(statements.every(([sql]) => !/SET status = \$2, resolution_notes\b/.test(sql)));
+  });
+});
+
 describe("AuditService & Repository — Immutability and Scoped Visibility", () => {
   function createMockAuditRepo() {
     const logs = [];

@@ -9628,12 +9628,14 @@ components:
       type: object
       additionalProperties: false
       properties:
-        customerId:
-          type: string
         subject:
           type: string
+          minLength: 1
+          maxLength: 200
         description:
           type: string
+          minLength: 1
+          maxLength: 10000
         priority:
           type: string
           enum:
@@ -9641,32 +9643,26 @@ components:
             - MEDIUM
             - HIGH
             - URGENT
+        relatedOrderId:
+          type: string
+          format: uuid
       required:
-        - customerId
         - subject
         - description
     AddTicketMessageRequest:
       type: object
       additionalProperties: false
       properties:
-        senderId:
-          type: string
-        senderRole:
-          type: string
         message:
           type: string
+          minLength: 1
+          maxLength: 10000
       required:
-        - senderId
-        - senderRole
         - message
     UpdateTicketStatusRequest:
       type: object
       additionalProperties: false
       properties:
-        actorId:
-          type: string
-        actorRole:
-          type: string
         status:
           type: string
           enum:
@@ -9677,20 +9673,17 @@ components:
             - CLOSED
         resolutionNotes:
           type: string
+          maxLength: 2000
       required:
-        - actorId
-        - actorRole
         - status
     AssignTicketRequest:
       type: object
       additionalProperties: false
       properties:
-        providerId:
-          type: string
         assignedTo:
           type: string
+          format: uuid
       required:
-        - providerId
         - assignedTo
     CreateUpgradeRequest:
       type: object
